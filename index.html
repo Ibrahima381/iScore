@@ -705,16 +705,29 @@ function spectateur(){
 /* ============ ÉQUIPES, CATÉGORIES, JOUEURS ============ */
 /* carte « équipes du match » : catégorie, puis équipe 1 et équipe 2 choisies dans la liste enregistrée */
 function selEquipes(){
-  if(!D.eqs.length)return D.cats.length||onglet==="reglages"?`<div class="card hors"><h2>👥 Équipes enregistrées</h2><p class="muted">Enregistrez vos équipes et leurs joueurs dans l'onglet Équipes : vous les choisirez ici en un geste.</p><div class="row"><button class="small" data-go="equipes">Ouvrir Équipes</button></div></div>`:"";
-  const r=D.r,liste=D.eqs.filter(e=>!r.cat||e.cat===r.cat);
+  const r=D.r,enMatch=onglet==="match";
+  /* saisie libre : nom et couleur à taper ici quand l'équipe n'est pas choisie dans la liste */
+  const libre=k=>enMatch&&!r["id"+k]?`<label>${k==="A"?"Équipe 1":"Équipe 2"} (saisie libre)<input data-nm="${k}" maxlength="30" value="${esc(r["eq"+k])}"></label><label>Couleur<input type="color" data-cl="${k}" value="${esc(r["coul"+k])}"></label>`:"";
+  const aide=`<p class="muted">Enregistrez vos équipes et leurs joueurs dans l'onglet Équipes : vous les choisirez ici en un geste.</p><div class="row"><button class="small" data-go="equipes">Ouvrir Équipes</button></div>`;
+  if(!D.eqs.length){
+    if(enMatch)return `<div class="card hors"><h2>👥 Équipes du match</h2><div class="grid">${libre("A")}${libre("B")}</div>${aide}</div>`;
+    return D.cats.length||onglet==="reglages"?`<div class="card hors"><h2>👥 Équipes enregistrées</h2>${aide}</div>`:"";
+  }
+  const liste=D.eqs.filter(e=>!r.cat||e.cat===r.cat);
   const opt=k=>`<option value="">— Saisie libre —</option>${liste.map(e=>`<option value="${esc(e.id)}" ${e.id===r["id"+k]?"selected":""}>${esc(e.nom)}</option>`).join("")}`;
   return `<div class="card hors"><h2>👥 Équipes du match</h2><div class="grid">
   <label class="full">Catégorie<select data-sc="cat"><option value="">Toutes</option>${D.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===r.cat?"selected":""}>${esc(c.nom)}</option>`).join("")}</select></label>
-  <label>Équipe 1<select data-sc="A">${opt("A")}</select></label><label>Équipe 2<select data-sc="B">${opt("B")}</select></label></div>
+  <label>Équipe 1<select data-sc="A">${opt("A")}</select></label><label>Équipe 2<select data-sc="B">${opt("B")}</select></label>${libre("A")}${libre("B")}</div>
   <p class="muted">${["A","B"].map(k=>{const t=equipeEnreg(k);return t?esc(t.nom)+" : "+t.joueurs.length+" joueur"+(t.joueurs.length>1?"s":""):""}).filter(Boolean).join(" · ")}</p></div>`;
 }
 function liaisonSel(el){
   el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+  /* nom libre : enregistré à chaque lettre, affiché tout de suite sur le tableau (sans recharger l'écran) */
+  el.querySelectorAll("[data-nm]").forEach(x=>x.oninput=()=>{
+    const k=x.dataset.nm;D.r["eq"+k]=x.value.trim()||(k==="A"?"Équipe A":"Équipe B");save();
+    const n=document.querySelector(`.tableau .equipe.${(k==="A")!==D.m.inverse?"a":"b"} .nom`);if(n)n.textContent=D.r["eq"+k];
+  });
+  el.querySelectorAll("[data-cl]").forEach(x=>x.onchange=()=>{D.r["coul"+x.dataset.cl]=x.value;save();render()});
   el.querySelectorAll("[data-sc]").forEach(x=>x.onchange=()=>{
     const r=D.r,k=x.dataset.sc;
     if(k==="cat")r.cat=x.value;

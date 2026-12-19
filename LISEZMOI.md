@@ -13,6 +13,7 @@ l'adresse sur le téléphone puis « Ajouter à l'écran d'accueil ».
 Onglet « Équipes » : créez des catégories (U10, U13, Seniors…), puis des équipes avec leur
 couleur et leurs joueurs (un par ligne, numéro facultatif : « 10 Moussa »).
 Avant le coup d'envoi, onglet Match : choisissez la catégorie puis les deux équipes.
+Équipe absente de la liste (adversaire d'un jour) : laissez « Saisie libre » et tapez son nom et sa couleur dans l'onglet Match.
 Un but ou un carton affiche alors les joueurs de l'équipe (numéro, buts et cartons du match) :
 un seul appui suffit. L'historique se filtre par catégorie et affiche meilleurs buteurs et cartons.
 
