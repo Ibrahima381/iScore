@@ -106,10 +106,10 @@ body.plein .barre{display:flex;gap:6px;justify-content:center;padding:6px 0 env(
 const KEY="scorecamp-v1";
 const MATCH=()=>({id:uid(),date:today(),phase:"avant",periode:1,run:false,t0:0,acc:0,pause0:0,sifflet:0,prol:false,inverse:false,ev:[]});
 const DEFAUT=()=>({
-  r:{theme:"dark",eqA:"Équipe A",eqB:"Équipe B",coulA:"#1c6fc4",coulB:"#bd3535",jA:"",jB:"",compet:"",lieu:"",
+  r:{theme:"dark",eqA:"Équipe A",eqB:"Équipe B",coulA:"#1c6fc4",coulB:"#bd3535",jA:"",jB:"",idA:"",idB:"",cat:"",compet:"",lieu:"",
      nbPer:2,duree:25,pause:10,prol:false,dureeProl:5,tab:true,nbTab:5,tabAnticipe:true,excl:2,horloge:"decompte",
      son:true,voix:true,vibre:true,veille:true,anim:true,inverser:true,orientation:"auto",fbUrl:"",fbKey:"",siteUrl:"",directNoms:false},
-  m:null,histo:[],direct:null
+  m:null,histo:[],direct:null,cats:[],eqs:[]
 });
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const p2=n=>String(n).padStart(2,"0");
@@ -176,7 +176,20 @@ function minute(){
 const buts=(m,k)=>m.ev.filter(e=>e.type==="but"&&e.eq===k).length;
 const tirs=(m,k)=>m.ev.filter(e=>e.type==="tab"&&e.eq===k);
 const marquesTab=(m,k)=>tirs(m,k).filter(e=>e.ok).length;
-const joueursDe=k=>(k==="A"?D.r.jA:D.r.jB).split(",").map(s=>s.trim()).filter(Boolean);
+/* équipes enregistrées : catégories (D.cats) et équipes avec leurs joueurs (D.eqs) */
+const equipeEnreg=k=>D.eqs.find(e=>e.id===D.r["id"+k]);
+const nomCat=id=>(D.cats.find(c=>c.id===id)||{nom:""}).nom;
+function joueursDe(k){
+  const t=equipeEnreg(k);
+  const l=t?t.joueurs:(k==="A"?D.r.jA:D.r.jB).split(",").map(x=>x.trim()).filter(Boolean).map(nom=>({nom,num:""}));
+  return [...l].sort((a,b)=>(a.num===""?9999:+a.num)-(b.num===""?9999:+b.num)||a.nom.localeCompare(b.nom));
+}
+const lignesJoueurs=l=>l.map(j=>(j.num!==""?j.num+" ":"")+j.nom).join("\n");
+function lireJoueurs(txt){
+  const vu=new Set();
+  return txt.split(/[\n;,]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(\d{1,3})[\s.\-–:)]+(.+)$/);return m?{num:String(+m[1]),nom:m[2].trim().slice(0,40)}:{num:"",nom:x.slice(0,40)}})
+    .filter(j=>j.nom&&!vu.has(j.nom.toLowerCase())&&vu.add(j.nom.toLowerCase()));
+}
 function ajouter(e){const m=D.m;D.m.ev.push({id:uid(),per:m.periode,min:m.phase==="tab"?"TAB":m.phase==="jeu"?minute():"",...e});save();return D.m.ev.at(-1)}
 function annuler(){
   const e=D.m.ev.at(-1);if(!e)return;
@@ -221,7 +234,7 @@ function vainqueur(m){
 function nouveauMatch(){
   const faire=()=>{
     const m=D.m,r=D.r;
-    if(m.phase!=="avant"||m.ev.length)D.histo.unshift({id:m.id,date:m.date,eqA:r.eqA,eqB:r.eqB,coulA:r.coulA,coulB:r.coulB,compet:r.compet,lieu:r.lieu,ev:m.ev});
+    if(m.phase!=="avant"||m.ev.length)D.histo.unshift({id:m.id,date:m.date,eqA:r.eqA,eqB:r.eqB,coulA:r.coulA,coulB:r.coulB,compet:r.compet,lieu:r.lieu,cat:nomCat(r.cat),ev:m.ev});
     D.histo=D.histo.slice(0,200);D.m=MATCH();bloque=false;save();veille();render();toast("Prêt pour un nouveau match");
   };
   ask(D.m.phase==="fini"?"Archiver ce match et en commencer un nouveau ?":"Le match n'est pas terminé. L'archiver quand même et en commencer un nouveau ?",faire);
@@ -236,10 +249,13 @@ function flash(k,texte){
 }
 /* saisie rapide : boutons avec les joueurs, ou nom libre */
 function choisirJoueur(titre,k,valider,extra=""){
-  ouvrir(`<h2>${esc(titre)}</h2><div class="row" style="margin:0">${joueursDe(k).map((n,i)=>`<button data-n="${i}">${esc(n)}</button>`).join("")}</div>
+  const J=joueursDe(k),m=D.m;
+  const n=(t,nom)=>m.ev.filter(e=>e.type===t&&e.eq===k&&e.joueur===nom&&!e.csc).length;
+  const badge=nom=>{const b=n("but",nom),j=n("jaune",nom),r=n("rouge",nom);return (b?` ⚽${b>1?b:""}`:"")+(j?" 🟨":"")+(r?" 🟥":"")};
+  ouvrir(`<h2>${esc(titre)}</h2><div class="row joueurs" style="margin:0">${J.map((j,i)=>`<button data-n="${i}">${j.num!==""?`<b>${esc(j.num)}</b> `:""}${esc(j.nom)}${badge(j.nom)}</button>`).join("")}</div>
   <label style="margin-top:12px">Autre nom ou numéro<input id="jn" autocomplete="off"></label><div class="row"><button class="primary" id="ok">Valider</button>${extra}<button id="passer">Sans nom</button></div>`);
   const fin=n=>{fermer();valider(n);save();render()};
-  $("#dlg").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>fin(joueursDe(k)[+b.dataset.n]));
+  $("#dlg").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>fin(J[+b.dataset.n].nom));
   $("#ok").onclick=()=>fin($("#jn").value.trim());
   $("#passer").onclick=()=>fin("");
 }
@@ -315,6 +331,7 @@ VUES.match=el=>{
   else principal=`<button class="primary" data-a="image">🖼️ Image du résultat</button><button data-a="nouveau">➕ Nouveau match</button>`;
   el.className="match";
   el.innerHTML=`${r.compet||r.lieu?`<div class="muted hors" style="text-align:center;margin-bottom:8px">${esc([r.compet,r.lieu].filter(Boolean).join(" · "))}</div>`:""}
+  ${m.phase==="avant"?selEquipes():""}
   <div class="tableau"><div class="horloge"><div class="periode">${titres[m.phase]}</div><div class="temps" id="temps"></div><div class="sup" id="sup">${m.phase==="fini"?g?esc(palmares(m,g,nomEq(g))):"Match nul":""}</div>
   <div class="row center hors">${principal}</div></div>${equipe("A")}${equipe("B")}</div>
   <div class="card hors" style="margin-top:12px"><div class="row center" style="margin:0"><button data-a="direct">${D.direct?.actif?'<span class="pastille"></span>En direct':"📡 Direct"}</button><button data-a="plein">⛶ Plein écran</button><button data-a="annuler" ${m.ev.length&&!bloque?"":"disabled"}>↶ Annuler</button><button data-a="verrou">${bloque?"🔒 Verrouillé":"🔓 Verrouiller"}</button><button data-a="cotes">⇄ Côtés</button>${m.phase!=="fini"&&(m.phase!=="avant"||m.ev.length)?`<button data-a="nouveau">➕ Nouveau</button>`:""}</div></div>
@@ -326,6 +343,7 @@ VUES.match=el=>{
   el.querySelectorAll("[data-but]").forEach(b=>b.onclick=()=>marquer(b.dataset.but));
   el.querySelectorAll("[data-sanction]").forEach(b=>b.onclick=()=>sanction(b.dataset.sanction));
   el.querySelectorAll("[data-tir]").forEach(b=>b.onclick=()=>{const[k,ok]=b.dataset.tir.split("|");tir(k,ok==="1")});
+  liaisonSel(el);
   majHorloge();
 };
 function majHorloge(){
@@ -404,7 +422,7 @@ function exporterJournal(m){
 }
 
 /* ----- historique, classement, buteurs ----- */
-const matchCourant=()=>({date:D.m.date,eqA:D.r.eqA,eqB:D.r.eqB,coulA:D.r.coulA,coulB:D.r.coulB,compet:D.r.compet,lieu:D.r.lieu,ev:D.m.ev});
+const matchCourant=()=>({date:D.m.date,eqA:D.r.eqA,eqB:D.r.eqB,coulA:D.r.coulA,coulB:D.r.coulB,compet:D.r.compet,lieu:D.r.lieu,cat:nomCat(D.r.cat),ev:D.m.ev});
 function classement(liste){
   const t={};
   liste.forEach(m=>["A","B"].forEach(k=>{
@@ -419,13 +437,23 @@ function meilleursButeurs(liste){
   liste.forEach(m=>m.ev.filter(e=>e.type==="but"&&e.joueur&&!e.csc).forEach(e=>{const c=e.joueur+"|"+m["eq"+e.eq];t[c]=(t[c]||0)+1}));
   return Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([c,n])=>[...c.split("|"),n]);
 }
+let filtreCat="";
+function cartons(liste){
+  const t={};
+  liste.forEach(m=>m.ev.filter(e=>(e.type==="jaune"||e.type==="rouge")&&e.joueur).forEach(e=>{const c=e.joueur+"|"+m["eq"+e.eq],x=t[c]||(t[c]=[0,0]);x[e.type==="jaune"?0:1]++}));
+  return Object.entries(t).sort((a,b)=>b[1][1]-a[1][1]||b[1][0]-a[1][0]).slice(0,15).map(([c,[y,r]])=>[...c.split("|"),y,r]);
+}
 VUES.histo=el=>{
-  const H=D.histo,cl=classement(H),bu=meilleursButeurs(H);
+  const tous=D.histo,cats=[...new Set(tous.map(m=>m.cat).filter(Boolean))];
+  if(filtreCat&&!cats.includes(filtreCat))filtreCat="";
+  const H=filtreCat?tous.filter(m=>m.cat===filtreCat):tous,cl=classement(H),bu=meilleursButeurs(H),ca=cartons(H);
   if(!H.length){el.innerHTML=`<div class="card"><h2>Aucun match archivé</h2><p class="muted">À la fin d'un match, touchez « Nouveau match » : il sera rangé ici.</p></div>`;return}
   const table=(tete,lignes)=>`<table style="width:100%;border-collapse:collapse;text-align:right"><tr class="muted">${tete.map((x,i)=>`<th style="text-align:${i?"right":"left"};font-weight:500">${x}</th>`).join("")}</tr>${lignes.map(l=>`<tr>${l.map((x,i)=>`<td style="text-align:${i?"right":"left"};padding:7px 2px;border-top:1px solid var(--line)">${x}</td>`).join("")}</tr>`).join("")}</table>`;
-  el.innerHTML=`<div class="card"><h2>Matchs</h2>${H.map(m=>`<div class="item"><div><b>${esc(m.eqA)} ${buts(m,"A")} – ${buts(m,"B")} ${esc(m.eqB)}</b><br><span class="muted">${dateFr(m.date)}${tirs(m,"A").length?` · TAB ${marquesTab(m,"A")}-${marquesTab(m,"B")}`:""}</span></div><button class="small" data-jl="${esc(m.id)}" aria-label="Journal">📋</button><button class="small" data-i="${esc(m.id)}" aria-label="Image">🖼️</button><button class="small danger" data-x="${esc(m.id)}" aria-label="Supprimer">✕</button></div>`).join("")}</div>
+  el.innerHTML=`${cats.length?`<div class="card"><label>Catégorie<select id="fcat"><option value="">Toutes</option>${cats.map(c=>`<option ${c===filtreCat?"selected":""}>${esc(c)}</option>`).join("")}</select></label></div>`:""}<div class="card"><h2>Matchs</h2>${H.map(m=>`<div class="item"><div><b>${esc(m.eqA)} ${buts(m,"A")} – ${buts(m,"B")} ${esc(m.eqB)}</b><br><span class="muted">${dateFr(m.date)}${m.cat?" · "+esc(m.cat):""}${tirs(m,"A").length?` · TAB ${marquesTab(m,"A")}-${marquesTab(m,"B")}`:""}</span></div><button class="small" data-jl="${esc(m.id)}" aria-label="Journal">📋</button><button class="small" data-i="${esc(m.id)}" aria-label="Image">🖼️</button><button class="small danger" data-x="${esc(m.id)}" aria-label="Supprimer">✕</button></div>`).join("")}</div>
   <div class="card"><h2>🏆 Classement</h2>${table(["Équipe","J","G","N","P","Diff","Pts"],cl.map(x=>[esc(x.n),x.j,x.g,x.nu,x.p,x.bp-x.bc,`<b>${x.pts}</b>`]))}</div>
-  ${bu.length?`<div class="card"><h2>👟 Meilleurs buteurs</h2>${table(["Joueur","Équipe","Buts"],bu.map(([j,e,n])=>[esc(j),esc(e),`<b>${n}</b>`]))}</div>`:""}`;
+  ${bu.length?`<div class="card"><h2>👟 Meilleurs buteurs</h2>${table(["Joueur","Équipe","Buts"],bu.map(([j,e,n])=>[esc(j),esc(e),`<b>${n}</b>`]))}</div>`:""}
+  ${ca.length?`<div class="card"><h2>🟨 Cartons</h2>${table(["Joueur","Équipe","🟨","🟥"],ca.map(([j,e,y,r])=>[esc(j),esc(e),y||"",r||""]))}</div>`:""}`;
+  if($("#fcat"))$("#fcat").onchange=e=>{filtreCat=e.target.value;render()};
   el.querySelectorAll("[data-jl]").forEach(b=>b.onclick=()=>exporterJournal(H.find(x=>x.id===b.dataset.jl)));
   el.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>imageMatch(H.find(x=>x.id===b.dataset.i)));
   el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>ask("Supprimer ce match de l'historique ?",()=>{D.histo=D.histo.filter(x=>x.id!==b.dataset.x);save();render()}));
@@ -464,7 +492,7 @@ VUES.reglages=el=>{
   const ch=(k,t,type="text",extra="")=>`<label>${t}<input data-k="${k}" type="${type}" value="${esc(r[k])}" ${extra}></label>`;
   const co=(k,t)=>`<label class="check"><input type="checkbox" data-k="${k}" ${r[k]?"checked":""}>${t}</label>`;
   const sel=(k,t,o)=>`<label>${t}<select data-k="${k}">${o.map(([v,n])=>`<option value="${v}" ${String(r[k])===v?"selected":""}>${n}</option>`).join("")}</select></label>`;
-  el.innerHTML=`${["A","B"].map((k,i)=>`<div class="card"><h2>Équipe ${i+1}</h2><div class="grid">${ch("eq"+k,"Nom","text",'maxlength="30"')}${ch("coul"+k,"Couleur","color")}<label class="full">Joueurs (séparés par des virgules, facultatif)<textarea data-k="j${k}">${esc(r["j"+k])}</textarea></label></div></div>`).join("")}
+  el.innerHTML=`${selEquipes()}${["A","B"].map((k,i)=>`<div class="card"><h2>Équipe ${i+1}</h2><div class="grid">${ch("eq"+k,"Nom","text",'maxlength="30"')}${ch("coul"+k,"Couleur","color")}<label class="full">Joueurs (virgules, facultatif — ou enregistrez l\'équipe dans l\'onglet Équipes)<textarea data-k="j${k}">${esc(r["j"+k])}</textarea></label></div></div>`).join("")}
   <div class="card"><h2>Durées</h2><div class="grid">${sel("nbPer","Format",[["2","2 mi-temps"],["1","1 seule période"],["3","3 périodes"],["4","4 quart-temps"]])}${ch("duree","Minutes par période","number",'min="1" max="120"')}${ch("pause","Pause (minutes)","number",'min="0" max="60"')}${ch("excl","Exclusion temporaire (min, 0 = non)","number",'min="0" max="30"')}${sel("horloge","Horloge",[["decompte","Décompte"],["montant","Temps qui monte"]])}${ch("dureeProl","Minutes par prolongation","number",'min="1" max="60"')}${ch("nbTab","Tirs au but par équipe (série de départ)","number",'min="1" max="20"')}</div>${co("prol","Prolongation en cas d'égalité")}${co("tab","Tirs au but en cas d'égalité")}${co("tabAnticipe","Arrêter les tirs dès que le résultat est acquis")}${co("inverser","Changer de côté à la mi-temps")}</div>
   <div class="card"><h2>Informations</h2><div class="grid">${ch("compet","Compétition")}${ch("lieu","Terrain")}</div></div>
   <div class="card"><h2>Affichage et sons</h2><div class="grid">${sel("theme","Thème",[["dark","Foncé (CampFoot)"],["light","Clair"],["auto","Automatique"]])}${sel("orientation","Plein écran",[["auto","Suit le téléphone"],["landscape","Paysage"],["portrait","Portrait"]])}</div>${co("son","Coups de sifflet")}${co("voix","Annonces vocales")}${co("vibre","Vibrations")}${co("anim","Animation « BUT ! »")}${co("veille","Garder l'écran allumé")}<div class="row"><button id="test" class="small">🔊 Tester le sifflet</button></div></div>
@@ -477,9 +505,10 @@ VUES.reglages=el=>{
     else if(["nbPer","duree","pause","excl","dureeProl","nbTab"].includes(k)){
       if(k==="nbPer"&&D.m.phase!=="avant"){x.value=r[k];return toast("Format modifiable avant le coup d'envoi")}
       r[k]=Math.min(k==="nbTab"?20:120,Math.max(k==="pause"||k==="excl"?0:1,Math.round(+x.value||0)));x.value=r[k];
-    }else r[k]=x.value.trim()||(k==="eqA"?"Équipe A":k==="eqB"?"Équipe B":"");
+    }else{r[k]=x.value.trim()||(k==="eqA"?"Équipe A":k==="eqB"?"Équipe B":"");if(k==="eqA"||k==="eqB"){const t=equipeEnreg(k.slice(2));if(t&&t.nom!==r[k])r["id"+k.slice(2)]=""}}
     save();if(k==="theme")theme();veille();
   });
+  liaisonSel(el);
   $("#test").onclick=()=>sifflet(3);
   $("#regles").onclick=()=>navigator.clipboard.writeText(REGLES).then(()=>toast("Règles copiées"),()=>ouvrir(`<textarea rows="14" readonly>${esc(REGLES)}</textarea><div class="row"><button onclick="fermer()">Fermer</button></div>`));
   /* sauvegarde : fichier + copie du texte (le téléchargement de fichier ne marche pas dans toutes les APK) */
@@ -511,8 +540,11 @@ function nettoyer(s){
   const b=DEFAUT(),r={...b.r};
   for(const k in r){const v=s.r[k];if(typeof v===typeof r[k])r[k]=v}
   const ev=l=>(Array.isArray(l)?l:[]).filter(e=>ICONES[e.type]).map(e=>({id:String(e.id),type:e.type,eq:e.eq==="A"||e.eq==="B"?e.eq:"",per:+e.per||1,min:String(e.min||""),joueur:String(e.joueur||""),texte:String(e.texte||""),ok:!!e.ok,csc:!!e.csc,fin:+e.fin||0}));
-  const histo=s.histo.map(m=>({id:String(m.id),date:/^\d{4}-\d\d-\d\d$/.test(m.date)?m.date:today(),eqA:String(m.eqA),eqB:String(m.eqB),coulA:couleur(m.coulA),coulB:couleur(m.coulB),compet:String(m.compet||""),lieu:String(m.lieu||""),ev:ev(m.ev)}));
-  return{r,m:MATCH(),histo,direct:null};
+  const histo=s.histo.map(m=>({id:String(m.id),date:/^\d{4}-\d\d-\d\d$/.test(m.date)?m.date:today(),eqA:String(m.eqA),eqB:String(m.eqB),coulA:couleur(m.coulA),coulB:couleur(m.coulB),compet:String(m.compet||""),lieu:String(m.lieu||""),cat:String(m.cat||""),ev:ev(m.ev)}));
+  const cats=(Array.isArray(s.cats)?s.cats:[]).map(c=>({id:String(c.id),nom:String(c.nom||"").slice(0,30)})).filter(c=>c.nom);
+  const eqs=(Array.isArray(s.eqs)?s.eqs:[]).map(e=>({id:String(e.id),nom:String(e.nom||"").slice(0,30),coul:couleur(e.coul),cat:cats.some(c=>c.id===String(e.cat))?String(e.cat):"",
+    joueurs:(Array.isArray(e.joueurs)?e.joueurs:[]).map(j=>({nom:String(j.nom||"").slice(0,40),num:j.num===""||j.num==null?"":String(+j.num||"")})).filter(j=>j.nom).slice(0,60)})).filter(e=>e.nom);
+  return{r,m:MATCH(),histo,direct:null,cats,eqs};
 }
 
 /* ============ SCORE EN DIRECT (Firebase Realtime Database, sans bibliothèque) ============ */
@@ -670,8 +702,87 @@ function spectateur(){
   setInterval(horloge,250);
 }
 
+/* ============ ÉQUIPES, CATÉGORIES, JOUEURS ============ */
+/* carte « équipes du match » : catégorie, puis équipe 1 et équipe 2 choisies dans la liste enregistrée */
+function selEquipes(){
+  if(!D.eqs.length)return D.cats.length||onglet==="reglages"?`<div class="card hors"><h2>👥 Équipes enregistrées</h2><p class="muted">Enregistrez vos équipes et leurs joueurs dans l'onglet Équipes : vous les choisirez ici en un geste.</p><div class="row"><button class="small" data-go="equipes">Ouvrir Équipes</button></div></div>`:"";
+  const r=D.r,liste=D.eqs.filter(e=>!r.cat||e.cat===r.cat);
+  const opt=k=>`<option value="">— Saisie libre —</option>${liste.map(e=>`<option value="${esc(e.id)}" ${e.id===r["id"+k]?"selected":""}>${esc(e.nom)}</option>`).join("")}`;
+  return `<div class="card hors"><h2>👥 Équipes du match</h2><div class="grid">
+  <label class="full">Catégorie<select data-sc="cat"><option value="">Toutes</option>${D.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===r.cat?"selected":""}>${esc(c.nom)}</option>`).join("")}</select></label>
+  <label>Équipe 1<select data-sc="A">${opt("A")}</select></label><label>Équipe 2<select data-sc="B">${opt("B")}</select></label></div>
+  <p class="muted">${["A","B"].map(k=>{const t=equipeEnreg(k);return t?esc(t.nom)+" : "+t.joueurs.length+" joueur"+(t.joueurs.length>1?"s":""):""}).filter(Boolean).join(" · ")}</p></div>`;
+}
+function liaisonSel(el){
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+  el.querySelectorAll("[data-sc]").forEach(x=>x.onchange=()=>{
+    const r=D.r,k=x.dataset.sc;
+    if(k==="cat")r.cat=x.value;
+    else{
+      const t=D.eqs.find(e=>e.id===x.value);
+      if(t&&t.id===r["id"+(k==="A"?"B":"A")])return toast("Les deux équipes doivent être différentes"),render();
+      r["id"+k]=t?t.id:"";
+      if(t){r["eq"+k]=t.nom;r["coul"+k]=t.coul;if(!r.cat&&t.cat)r.cat=t.cat}
+    }
+    save();render();
+  });
+}
+const idCourt=()=>uid();
+function fenetreEquipe(id,catId=""){
+  const t=D.eqs.find(e=>e.id===id)||{id:"",nom:"",coul:"#1c6fc4",cat:catId,joueurs:[]};
+  ouvrir(`<h2>${t.id?"Modifier l'équipe":"Nouvelle équipe"}</h2><div class="grid"><label>Nom<input id="en" maxlength="30" value="${esc(t.nom)}"></label><label>Couleur<input id="ec" type="color" value="${esc(t.coul)}"></label>
+  <label class="full">Catégorie<select id="ek"><option value="">Sans catégorie</option>${D.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===t.cat?"selected":""}>${esc(c.nom)}</option>`).join("")}</select></label>
+  <label class="full">Joueurs (un par ligne, numéro facultatif : « 10 Moussa »)<textarea id="ej" rows="9" placeholder="1 Ali&#10;7 Moussa&#10;10 Idrissa">${esc(lignesJoueurs(t.joueurs))}</textarea></label></div>
+  <p class="muted" id="ecpt"></p><p class="bad" id="eerr" role="alert"></p>
+  <div class="row"><button class="primary" id="eok">Enregistrer</button>${t.id?`<button class="danger" id="esup">Supprimer</button>`:""}<button id="enon">Annuler</button></div>`);
+  const cpt=()=>{const n=lireJoueurs($("#ej").value).length;$("#ecpt").textContent=n+" joueur"+(n>1?"s":"")};
+  $("#ej").oninput=cpt;cpt();
+  $("#enon").onclick=fermer;
+  $("#eok").onclick=()=>{
+    const nom=$("#en").value.trim();
+    if(!nom)return $("#eerr").textContent="Donnez un nom à l'équipe.";
+    if(D.eqs.some(e=>e.id!==t.id&&e.nom.toLowerCase()===nom.toLowerCase()&&e.cat===$("#ek").value))return $("#eerr").textContent="Cette équipe existe déjà dans cette catégorie.";
+    const n={id:t.id||idCourt(),nom,coul:$("#ec").value,cat:$("#ek").value,joueurs:lireJoueurs($("#ej").value).slice(0,60)};
+    if(t.id)D.eqs[D.eqs.findIndex(e=>e.id===t.id)]=n;else D.eqs.push(n);
+    ["A","B"].forEach(k=>{if(D.r["id"+k]===n.id){D.r["eq"+k]=n.nom;D.r["coul"+k]=n.coul}});
+    save();fermer();render();toast("Équipe enregistrée");
+  };
+  if($("#esup"))$("#esup").onclick=()=>ask(`Supprimer l'équipe « ${t.nom} » ? Les matchs déjà archivés ne changent pas.`,()=>{D.eqs=D.eqs.filter(e=>e.id!==t.id);["A","B"].forEach(k=>{if(D.r["id"+k]===t.id)D.r["id"+k]=""});save();render()});
+}
+function fenetreCategorie(id){
+  const c=D.cats.find(x=>x.id===id)||{id:"",nom:""};
+  ouvrir(`<h2>${c.id?"Renommer la catégorie":"Nouvelle catégorie"}</h2><label>Nom (ex. U10, U13, Seniors)<input id="cn" maxlength="30" value="${esc(c.nom)}" autocomplete="off"></label><p class="bad" id="cerr" role="alert"></p>
+  <div class="row"><button class="primary" id="cok">Enregistrer</button>${c.id?`<button class="danger" id="csup">Supprimer</button>`:""}<button id="cnon">Annuler</button></div>`);
+  $("#cnon").onclick=fermer;
+  $("#cok").onclick=()=>{
+    const nom=$("#cn").value.trim();
+    if(!nom)return $("#cerr").textContent="Donnez un nom à la catégorie.";
+    if(D.cats.some(x=>x.id!==c.id&&x.nom.toLowerCase()===nom.toLowerCase()))return $("#cerr").textContent="Cette catégorie existe déjà.";
+    if(c.id)c.nom=nom;else D.cats.push({id:idCourt(),nom});
+    save();fermer();render();
+  };
+  if($("#csup"))$("#csup").onclick=()=>{const n=D.eqs.filter(e=>e.cat===c.id).length;ask(`Supprimer la catégorie « ${c.nom} » ?${n?` Ses ${n} équipe(s) seront conservées sans catégorie.`:""}`,()=>{D.cats=D.cats.filter(x=>x.id!==c.id);D.eqs.forEach(e=>{if(e.cat===c.id)e.cat=""});if(D.r.cat===c.id)D.r.cat="";save();render()})};
+}
+VUES.equipes=el=>{
+  const groupe=(titre,catId)=>{
+    const l=D.eqs.filter(e=>e.cat===catId).sort((a,b)=>a.nom.localeCompare(b.nom));
+    if(!l.length&&catId==="")return "";
+    return `<div class="card"><h2>${esc(titre)} <span class="muted" style="font-weight:400;font-size:.85rem">· ${l.length} équipe${l.length>1?"s":""}</span></h2>
+    ${l.length?l.map(e=>`<div class="item"><span style="width:14px;height:14px;border-radius:50%;background:${esc(e.coul)};flex:none"></span><div><b>${esc(e.nom)}</b><br><span class="muted">${e.joueurs.length} joueur${e.joueurs.length>1?"s":""}${e.joueurs.length?" · "+esc(e.joueurs.slice(0,4).map(j=>j.nom).join(", "))+(e.joueurs.length>4?"…":""):""}</span></div><button class="small" data-et="${esc(e.id)}">✏️</button></div>`).join(""):`<p class="muted">Aucune équipe dans cette catégorie.</p>`}
+    <div class="row"><button class="small" data-ne="${esc(catId)}">➕ Équipe</button></div></div>`;
+  };
+  el.innerHTML=`<div class="card"><h2>🏷️ Catégories</h2><p class="muted">Ex. U10, U13, Seniors. Elles servent à ranger les équipes et à filtrer l'historique.</p>
+  <div class="row" style="margin:0">${D.cats.map(c=>`<button class="small" data-ec="${esc(c.id)}">${esc(c.nom)} ✏️</button>`).join("")}<button class="small" id="nc">➕ Catégorie</button></div></div>
+  ${D.cats.map(c=>groupe(c.nom,c.id)).join("")}${groupe("Sans catégorie","")}
+  ${D.eqs.length?"":`<div class="card"><p class="muted">Aucune équipe pour l'instant. Créez-en une avec ses joueurs : au match, il suffira de toucher un nom pour attribuer un but ou un carton.</p><div class="row"><button class="primary" data-ne="">➕ Créer une équipe</button></div></div>`}`;
+  $("#nc").onclick=()=>fenetreCategorie("");
+  el.querySelectorAll("[data-ec]").forEach(b=>b.onclick=()=>fenetreCategorie(b.dataset.ec));
+  el.querySelectorAll("[data-ne]").forEach(b=>b.onclick=()=>fenetreEquipe("",b.dataset.ne));
+  el.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>fenetreEquipe(b.dataset.et));
+};
+
 /* ============ NAVIGATION ============ */
-const ONGLETS=[["match","⚽","Match"],["journal","📋","Journal"],["histo","🏆","Historique"],["reglages","⚙️","Réglages"]];
+const ONGLETS=[["match","⚽","Match"],["journal","📋","Journal"],["histo","🏆","Historique"],["equipes","👥","Équipes"],["reglages","⚙️","Réglages"]];
 let onglet="match";
 function go(o){onglet=o;render();scrollTo(0,0)}
 function render(){

@@ -9,6 +9,13 @@ l'adresse sur le téléphone puis « Ajouter à l'écran d'accueil ».
 - « Verrouiller » évite les appuis involontaires (téléphone dans la poche).
 - En plein écran, la barre du bas permet de marquer, arrêter le jeu ou quitter.
 
+## Équipes, catégories et joueurs
+Onglet « Équipes » : créez des catégories (U10, U13, Seniors…), puis des équipes avec leur
+couleur et leurs joueurs (un par ligne, numéro facultatif : « 10 Moussa »).
+Avant le coup d'envoi, onglet Match : choisissez la catégorie puis les deux équipes.
+Un but ou un carton affiche alors les joueurs de l'équipe (numéro, buts et cartons du match) :
+un seul appui suffit. L'historique se filtre par catégorie et affiche meilleurs buteurs et cartons.
+
 ## Tirs au but
 Réglages > Durées : nombre de tirs par équipe (série de départ). Si l'égalité demeure,
 chaque équipe tire encore une fois, et ainsi de suite, jusqu'à ce qu'une équipe marque
