@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e141c">
+<title>CampFoot</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* ===== THÈME (repris de CapVol) ===== */
+:root{--bg:#0e141c;--card:#19212c;--line:#2b3643;--text:#e8eef6;--muted:#a0aec0;--accent:#58a9f4;--on-accent:#0b1522;--ok:#4cc38a;--warn:#f0b44c;--bad:#f07a7a;color-scheme:dark}
+/* Thème clair */
+:root[data-theme="clair"]{--bg:#f2f5f9;--card:#fff;--line:#d3dce7;--text:#17202b;--muted:#556373;--accent:#1668c4;--on-accent:#fff;--ok:#157045;--warn:#8a5a00;--bad:#b42d2d;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Roboto,system-ui,sans-serif}
+main,header{max-width:720px;margin:auto;padding:0 14px}
+header{padding-top:14px}
+h1{margin:0;font-size:1.7rem}h2{font-size:1.1rem;margin:0 0 10px}
+.sub,.muted{color:var(--muted)}.sub{display:block;margin:8px 0 14px}
+main{padding-bottom:100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:block;color:var(--muted);font-size:.9rem;min-width:0}
+input,select,textarea{display:block;width:100%;margin-top:4px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit}
+textarea{min-height:64px;resize:vertical}
+button,.btn{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 16px;font:inherit;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button.danger{color:var(--bad)}
+button.small{padding:6px 11px;font-size:.88rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-width:0;max-width:110px;letter-spacing:-.03em;border:0;border-radius:0;padding:9px 0;color:var(--muted);font-size:.55rem}
+nav button span{display:block;font-size:1.25rem}
+nav button.on{color:var(--accent);font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.tile b{display:block;font-size:1.45rem}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item:first-child{border-top:0}
+.line{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tag{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:0 9px;font-size:.78rem;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.bar{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;margin:7px 0;font-size:.88rem}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--accent);min-width:2px}
+.check{display:flex;gap:12px;align-items:center;color:var(--text);font-size:1rem;padding:10px 0;border-top:1px solid var(--line)}
+.check input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:18px;width:min(560px,94vw);padding:16px}
+dialog::backdrop{background:#000a}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);border-radius:20px;padding:8px 16px;display:none;z-index:9;white-space:nowrap}
+details summary{cursor:pointer;font-weight:600}
+.pre{white-space:pre-wrap}
+.bloc{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.px{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.px .grid{margin-top:6px;grid-template-columns:1fr 1fr}
+.papier{background:#fff;color:#16202c;border-radius:10px;padding:14px;font-size:.78rem;line-height:1.4;overflow:hidden}
+.papier small{color:#6a7683;font-size:.68rem}
+.papier .ph{display:flex;justify-content:space-between;gap:10px;background:#0e141c;color:#fff;margin:-14px -14px 12px;padding:14px;border-bottom:4px solid #58a9f4}
+.papier .ph b{font-size:1.15rem}.papier .ph small{color:#c8d7eb}.papier .dr{text-align:right}
+.papier .pc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.papier .pi{background:#ecf1f7;border-radius:8px;padding:9px;margin-bottom:10px}
+.papier table{width:100%;border-collapse:collapse;margin:6px 0}
+.papier th{background:#0e141c;color:#fff;font-size:.68rem;text-align:left;padding:5px}
+.papier td{border-bottom:1px solid #cdd6e0;padding:5px;vertical-align:top}
+.papier th:not(:first-child),.papier td:not(:first-child){text-align:right;white-space:nowrap}
+.papier .pt{display:grid;grid-template-columns:1fr auto;gap:3px 14px;margin:10px 0 10px 35%}
+.papier .pt>*:nth-child(even){text-align:right}
+.papier .du{color:#a04600}.papier .acq{color:#146e41;grid-column:1/-1;background:#dcf2e6;padding:5px;border-radius:6px}
+.papier .g{color:#6a7683;font-size:.72rem}
+.entete{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;padding:0;align-items:center}
+.entete>span:last-child{color:var(--accent);font-size:.85rem;white-space:nowrap}
+.outils{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.outils button{padding:8px 4px;font-size:.8rem}
+.outils button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+#terrain{display:block;width:100%;max-width:480px;margin:auto;touch-action:none;user-select:none;border-radius:12px}
+@media(max-width:420px){.grid{grid-template-columns:1fr}}
+@media print{nav,header,.noprint{display:none}body{background:#fff;color:#000}.card{background:#fff;border-color:#ccc}.muted{color:#444}}
+</style>
+<script>
+function appliquerTheme(t){document.documentElement.dataset.theme=t;const c=t==="clair"?"#f2f5f9":"#0e141c";document.querySelector('meta[name="theme-color"]').content=c;try{if(window.ApkBuilder)ApkBuilder.barre(c)}catch(e){}}
+function lireTheme(){try{return localStorage.getItem("campfoot-theme")==="clair"?"clair":"fonce"}catch(e){return document.documentElement.dataset.theme||"fonce"}}
+appliquerTheme(lireTheme());
+</script>
+</head>
+<body>
+<header><h1>⚽ CampFoot</h1><label class="sub">Camp affiché<select id="camp"></select></label></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+/* ===== DONNÉES (enregistrées sur l'appareil) ===== */
+const KEY="campfoot-v1";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const REGLAGES=()=>({nom:"Mon camp de football",lieu:"",debut:"",fin:"",limite:"",ageMin:6,ageMax:15,public:"Filles et garçons",capacite:40,devise:"€",arrivee:"09:00",depart:"17:00",horaires:"",repas:"",aApporter:"Chaussures, protège-tibias, gourde",tarifs:[{id:"t1",nom:"Stage complet",prix:100}],formules:[],periodes:[]});
+const ORG=()=>({nom:"",adresse:"",tel:"",email:"",prefixe:"FA",mentions:"",compteurs:{}});
+const nouveauCamp=(reglages=REGLAGES())=>({id:uid(),reglages,programme:{},inscrits:[],presences:{}});
+// D.reglages, D.inscrits… désignent toujours le camp affiché
+function preparer(s){
+  if(!Array.isArray(s.camps)){const c={...nouveauCamp(),id:"c1"};["reglages","programme","inscrits","presences"].forEach(k=>{if(s[k])c[k]=s[k]});s={camps:[c],actif:"c1",terrain:s.terrain,seances:s.seances}}
+  s.terrain=s.terrain||{demi:false,items:[]};s.seances=s.seances||[];s.organisation={...ORG(),...(s.organisation||{}),compteurs:{...(s.organisation?.compteurs||{})}};
+  s.camps.forEach(c=>{c.reglages=c.reglages||REGLAGES();c.reglages.formules=c.reglages.formules||[];c.reglages.periodes=c.reglages.periodes||[]});
+  if(!s.camps.some(c=>c.id===s.actif))s.actif=s.camps[0].id;
+  ["reglages","programme","inscrits","presences"].forEach(k=>Object.defineProperty(s,k,{configurable:true,get(){return this.camps.find(c=>c.id===this.actif)[k]},set(v){this.camps.find(c=>c.id===this.actif)[k]=v}}));
+  return s;
+}
+const DEFAUT=()=>preparer({camps:[nouveauCamp()]});
+let D;
+try{const brut=localStorage.getItem(KEY),s=JSON.parse(brut);
+  if(s&&(s.camps?.length||s.reglages)){if(!s.camps)localStorage.setItem(KEY+"-avant-camps",brut);D=preparer(s)}}catch(e){}
+if(!D)D=DEFAUT();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("⚠️ Enregistrement impossible : exportez vos données")}};
+
+/* ===== OUTILS ===== */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>Number(String(v).replace(",","."))||0;
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>iso(new Date());
+const date=(s,o={day:"numeric",month:"short",year:"numeric"})=>s?new Date(s+"T12:00").toLocaleDateString("fr-FR",o):"—";
+const money=(n,devise=D.reglages.devise)=>(Math.round(n*100)/100).toLocaleString("fr-FR")+" "+esc(devise);
+const libelle=c=>{const r=c.reglages,m=r.debut?r.debut.slice(5,7)+"/"+r.debut.slice(0,4):"";return r.nom+(m&&!r.nom.includes(m)?` (${m})`:"")};
+const campsTries=()=>[...D.camps].sort((a,b)=>(a.reglages.debut||"9999").localeCompare(b.reglages.debut||"9999"));
+const optionsCamps=()=>campsTries().map(c=>`<option value="${esc(c.id)}" ${c.id===D.actif?"selected":""}>${esc(libelle(c))}</option>`).join("");
+const paye=i=>i.paiements.reduce((s,p)=>s+p.montant,0);
+const reste=i=>i.statut==="confirme"?Math.max(0,i.prix-paye(i)):0;
+const confirmes=()=>D.inscrits.filter(i=>i.statut==="confirme");
+const DEVISES={"€":"Euro (€)","$":"Dollar américain ($)","£":"Livre sterling (£)","CHF":"Franc suisse (CHF)","$ CA":"Dollar canadien ($ CA)","FCFA":"Franc CFA (FCFA)","TSh":"Shilling tanzanien (TSh)","KSh":"Shilling kényan (KSh)","USh":"Shilling ougandais (USh)","FRw":"Franc rwandais (FRw)","FBu":"Franc burundais (FBu)","FC":"Franc congolais (FC)","GNF":"Franc guinéen (GNF)","DH":"Dirham marocain (DH)","DA":"Dinar algérien (DA)","DT":"Dinar tunisien (DT)"};
+const STATUTS={confirme:["Confirmé","ok"],attente:["Liste d'attente","warn"],annule:["Annulé","bad"]};
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2500)}
+function jours(){
+  const r=D.reglages,ps=(r.periodes||[]).filter(p=>p.debut&&p.fin&&p.fin>=p.debut),l=new Set();
+  const plages=ps.length?ps.map(p=>[p.debut,p.fin]):(r.debut&&r.fin?[[r.debut,r.fin]]:[]);
+  plages.forEach(([a,b])=>{for(let d=new Date(a+"T12:00");iso(d)<=b&&l.size<120;d.setDate(d.getDate()+1))l.add(iso(d))});
+  return [...l].sort();
+}
+function ask(texte,oui){const d=$("#dlg");d.innerHTML=`<p>${esc(texte)}</p><div class="row"><button class="danger" id="oui">Confirmer</button><button id="non">Annuler</button></div>`;d.showModal();$("#oui").onclick=()=>{d.close();oui()};$("#non").onclick=()=>d.close()}
+const champ=(nom,label,val,type="text",extra="")=>`<label>${label}<input name="${nom}" type="${type}" value="${esc(val)}" ${extra}></label>`;
+const zone=(nom,label,val)=>`<label class="full">${label}<textarea name="${nom}">${esc(val)}</textarea></label>`;
+
+/* ===== ONGLETS ===== */
+const ONGLETS=[["accueil","🏠","Accueil"],["inscrits","📝","Inscrits"],["factures","🧾","Factures"],["presences","✅","Présences"],["stats","📊","Stats"],["programme","📅","Programme"],["terrain","🏟️","Terrain"],["params","⚙️","Paramètres"]];
+let onglet="accueil",filtre="",fStatut="",jour="";
+function go(o){onglet=o;if(o==="inscrits")ouverts.add(D.actif);render();scrollTo(0,0)}
+function render(){
+  const r=D.reglages;
+  $("#camp").innerHTML=optionsCamps();
+  $("#camp").onchange=e=>{D.actif=e.target.value;ouverts.add(D.actif);jour="";save();render()};
+  $("#nav").innerHTML=ONGLETS.map(([id,i,t])=>`<button class="${id===onglet?"on":""}" data-o="${id}"><span>${i}</span>${t}</button>`).join("");
+  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.o));
+  VUES[onglet]($("#main"));
+}
+const VUES={};
+
+VUES.accueil=m=>{
+  const r=D.reglages,c=confirmes(),places=r.capacite-c.length;
+  const du=c.reduce((s,i)=>s+reste(i),0),enc=D.inscrits.reduce((s,i)=>s+paye(i),0);
+  let limite="Date limite non définie";
+  if(r.limite){const n=Math.round((new Date(r.limite+"T12:00")-new Date(today()+"T12:00"))/864e5);limite=n<0?"Inscriptions closes":n===0?"Dernier jour pour s'inscrire":`${n} jour${n>1?"s":""} avant la clôture`}
+  const impayes=c.filter(i=>reste(i)>0);
+  m.innerHTML=`${!r.debut?`<div class="card"><h2>Bienvenue 👋</h2><p>Commencez par définir les dates et les tarifs du camp.</p><div class="row"><button class="primary" id="regler">Ouvrir les paramètres</button><button id="demo">Voir un exemple</button></div></div>`:""}
+  <div class="tiles"><div class="tile"><span class="muted">Inscrits confirmés</span><b>${c.length} / ${r.capacite}</b></div><div class="tile"><span class="muted">Places restantes</span><b class="${places<=0?"bad":""}">${Math.max(0,places)}</b></div><div class="tile"><span class="muted">Encaissé</span><b class="ok">${money(enc)}</b></div><div class="tile"><span class="muted">Reste à encaisser</span><b class="warn">${money(du)}</b></div></div>
+  <div class="card"><h2>⏳ ${limite}</h2><div class="muted">Liste d'attente : ${D.inscrits.filter(i=>i.statut==="attente").length}</div><div class="row"><button class="primary" id="nouveau">➕ Nouvelle inscription</button></div></div>
+  <div class="card"><h2>💰 Paiements à suivre</h2>${impayes.length?impayes.map(i=>`<div class="item line"><span>${esc(i.prenom)} ${esc(i.nom)}<br><span class="muted">${esc(i.tel)}</span></span><span class="warn">${money(reste(i))}</span></div>`).join(""):`<span class="muted">Aucun paiement en attente.</span>`}</div>`;
+  $("#nouveau").onclick=()=>{ouverts.add(D.actif);fiche()};
+  if($("#regler"))$("#regler").onclick=()=>go("params");
+  if($("#demo"))$("#demo").onclick=()=>D.camps.length>1||D.inscrits.length?toast("Vous avez déjà des données"):exemple();
+};
+
+const ouverts=new Set();
+let tousCamps=false;
+function etatPaiement(i){
+  if(i.statut!=="confirme")return "";
+  const p=paye(i);
+  return !reste(i)?`<span class="tag ok">Payé</span>`:p>0?`<span class="tag warn">Partiel</span>`:`<span class="tag bad">Non payé</span>`;
+}
+VUES.inscrits=m=>{
+  m.innerHTML=`<div class="card"><div class="row" style="margin:0"><button id="csv">⬇️ Export Excel (CSV)</button></div>
+  <div class="grid" style="margin-top:12px"><label>Rechercher<input id="q" value="${esc(filtre)}" placeholder="Nom ou prénom"></label><label>Statut<select id="fs"><option value="">Tous</option>${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}" ${k===fStatut?"selected":""}>${v[0]}</option>`).join("")}</select></label></div><label class="check" style="margin-top:12px"><input type="checkbox" id="tc" ${tousCamps?"checked":""}><span>Voir tous les camps</span></label></div><div id="liste"></div>`;
+  const liste=()=>{
+    const cherche=filtre||fStatut;
+    const html=campsTries().filter(c=>tousCamps||c.id===D.actif).map(c=>{
+      const dev=c.reglages.devise,conf=c.inscrits.filter(i=>i.statut==="confirme");
+      const l=c.inscrits.filter(i=>(!fStatut||i.statut===fStatut)&&(i.nom+" "+i.prenom+" "+i.nom).toLowerCase().includes(filtre.toLowerCase())).sort((a,b)=>a.nom.localeCompare(b.nom));
+      if(cherche&&!l.length)return "";
+      const ouvert=cherche||ouverts.has(c.id);
+      return `<div class="card" data-camp="${esc(c.id)}"><button class="entete" aria-expanded="${!!ouvert}"><span><b>${esc(libelle(c))}</b><br><span class="muted">${conf.length} / ${c.reglages.capacite} inscrits · encaissé ${money(c.inscrits.reduce((t,i)=>t+paye(i),0),dev)} · reste ${money(conf.reduce((t,i)=>t+reste(i),0),dev)}</span></span><span>${ouvert?"▲ Masquer":"▼ Afficher"}</span></button>
+      ${ouvert?`${l.length?l.map(i=>`<div class="item"><div class="line"><span><b>${esc(i.nom.toUpperCase())} ${esc(i.prenom)}</b><br><span class="muted">${i.age} ans · inscrit le ${date(i.date)}</span></span>${i.statut==="confirme"?etatPaiement(i):`<span class="tag ${STATUTS[i.statut][1]}">${STATUTS[i.statut][0]}</span>`}</div>
+      <div class="line"><span class="${reste(i)?"warn":"muted"}">Payé ${money(paye(i),dev)}${i.statut==="confirme"?" / "+money(i.prix,dev):""}</span><button class="small" data-id="${esc(i.id)}">Ouvrir</button></div>${i.notes?`<div class="warn">⚠️ ${esc(i.notes)}</div>`:""}</div>`).join(""):`<p class="muted">Aucune inscription pour ce camp.</p>`}
+      <div class="row"><button class="primary" data-nouveau>➕ Inscrire à ce camp</button></div>`:""}</div>`;
+    }).join("");
+    $("#liste").innerHTML=html||`<div class="card muted">Aucune inscription trouvée.</div>`;
+    $("#liste").querySelectorAll("[data-camp]").forEach(bloc=>{
+      const id=bloc.dataset.camp,choisir=()=>{D.actif=id;ouverts.add(id);jour="";save();render()};
+      bloc.querySelector(".entete").onclick=()=>{if(cherche)return toast("Effacez la recherche pour masquer");ouverts.has(id)?ouverts.delete(id):ouverts.add(id);liste()};
+      bloc.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{choisir();fiche(b.dataset.id)});
+      const n=bloc.querySelector("[data-nouveau]");if(n)n.onclick=()=>{choisir();fiche()};
+    });
+  };
+  liste();
+  $("#tc").onchange=e=>{tousCamps=e.target.checked;ouverts.add(D.actif);liste()};
+  $("#q").oninput=e=>{filtre=e.target.value;liste()};
+  $("#fs").onchange=e=>{fStatut=e.target.value;liste()};
+  $("#csv").onclick=exportCSV;
+};
+
+/* ===== FICHE D'INSCRIPTION ===== */
+function fiche(id){
+  const r=D.reglages,ex=D.inscrits.find(i=>i.id===id);
+  const i=ex?structuredClone(ex):{id:uid(),nom:"",prenom:"",age:"",parent:"",tel:"",tarif:(r.tarifs.find(t=>t.auto)||r.tarifs[0])?.id,prix:(r.tarifs.find(t=>t.auto)||r.tarifs[0])?.prix||0,date:today(),statut:confirmes().length>=r.capacite?"attente":"confirme",notes:"",paiements:[]};
+  const d=$("#dlg");
+  d.innerHTML=`<h2>${ex?"Modifier":"Nouvelle"} inscription</h2><p class="muted">${esc(libelle(D.camps.find(c=>c.id===D.actif)))}</p>
+  ${!ex&&r.limite&&today()>r.limite?`<p class="warn">⚠️ La date limite est dépassée.</p>`:""}${!ex&&confirmes().length>=r.capacite?`<p class="warn">⚠️ Camp complet : placé en liste d'attente.</p>`:""}
+  <form id="f"><div class="grid">${champ("nom","Nom *",i.nom,"text","required")}${champ("prenom","Prénom *",i.prenom,"text","required")}${champ("age","Âge *",i.age,"number","required min=3 max=99")}
+  <label class="full">Formule et semaine<select name="tarif">${optionsTarifs(r,i.tarif)}</select></label><p class="muted full" id="infoT" style="margin:0"></p>
+  ${champ("prix","Montant dû (remise possible)",i.prix,"number","min=0 step=any")}${champ("date","Date d'inscription",i.date,"date","required")}${champ("parent","Parent / responsable",i.parent)}${champ("tel","Téléphone",i.tel,"tel")}
+  <label class="full">Statut<select name="statut">${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}" ${k===i.statut?"selected":""}>${v[0]}</option>`).join("")}</select></label>
+  ${zone("notes","À signaler (allergies, santé, autre)",i.notes)}</div>
+  <h2 style="margin-top:16px">Paiements</h2><div id="pays"></div>
+  <div class="grid">${champ("pm","Nouveau paiement","","number","step=any placeholder=Montant")}${champ("pd","Date",today(),"date")}<label>Mode<select name="pmode"><option>Espèces</option><option>Mobile money</option><option>Virement</option><option>Chèque</option><option>Carte</option></select></label></div>
+  <p class="muted">Saisissez le montant puis « Enregistrer ». Un remboursement se note en négatif.</p>
+  <p class="bad" id="err" role="alert"></p><div class="row"><button type="button" class="primary" id="ok">Enregistrer</button><button type="button" id="fermer">Annuler</button>${ex?`<button type="button" class="danger" id="suppr">Supprimer</button>`:""}</div></form>`;
+  const f=$("#f"),E=f.elements;
+  const pays=()=>{$("#pays").innerHTML=i.paiements.map((p,n)=>`<div class="line item"><span>${date(p.date)} · ${esc(p.mode)}</span><span>${money(p.montant)} <button type="button" class="small danger" data-n="${n}" aria-label="Retirer">✕</button></span></div>`).join("");
+    $("#pays").querySelectorAll("button").forEach(b=>b.onclick=()=>{i.paiements.splice(+b.dataset.n,1);pays()})};
+  pays();
+  const maj=()=>{$("#infoT").textContent=infoTarif(r,r.tarifs.find(t=>t.id===E.tarif.value))};maj();
+  E.tarif.onchange=()=>{const t=r.tarifs.find(t=>t.id===E.tarif.value);if(t)E.prix.value=t.prix;maj()};
+  $("#fermer").onclick=()=>d.close();
+  if(ex)$("#suppr").onclick=()=>{d.close();ask(`Supprimer définitivement ${ex.prenom} ${ex.nom} et ses paiements ?`,()=>{D.inscrits=D.inscrits.filter(x=>x.id!==ex.id);save();render()})};
+  const erreur=t=>{$("#err").textContent=t;$("#err").scrollIntoView({block:"center"})};
+  f.onsubmit=e=>e.preventDefault();
+  $("#ok").onclick=()=>{
+    const nom=E.nom.value.trim(),prenom=E.prenom.value.trim(),age=Math.round(num(E.age.value));
+    if(!nom||!prenom)return erreur("Le nom et le prénom sont obligatoires.");
+    if(age<3||age>99)return erreur("Indiquez un âge entre 3 et 99 ans.");
+    if(!E.date.value)return erreur("Indiquez la date d'inscription.");
+    Object.assign(i,{nom,prenom,age,tarif:E.tarif.value,prix:num(E.prix.value),date:E.date.value,parent:E.parent.value.trim(),tel:E.tel.value.trim(),statut:E.statut.value,notes:E.notes.value.trim()});
+    if(ex&&i.prix!==ex.prix)delete i.remisePct;
+    if(num(E.pm.value))i.paiements.push({montant:num(E.pm.value),date:E.pd.value||today(),mode:E.pmode.value});
+    const finir=()=>{const k=D.inscrits.findIndex(x=>x.id===i.id);k<0?D.inscrits.push(i):D.inscrits[k]=i;save();d.close();render();toast("Inscription enregistrée")};
+    const alertes=[];
+    if(age<r.ageMin||age>r.ageMax)alertes.push(`l'âge est hors du public visé (${r.ageMin}-${r.ageMax} ans)`);
+    if(D.inscrits.some(x=>x.id!==i.id&&(x.nom+"|"+x.prenom).toLowerCase()===(nom+"|"+prenom).toLowerCase()))alertes.push("une inscription porte déjà ce nom");
+    if(alertes.length&&!ex){d.close();ask("Attention : "+alertes.join(" et ")+". Enregistrer quand même ?",finir)}else finir();
+  };
+  d.showModal();
+}
+
+VUES.presences=m=>{
+  const js=jours();
+  if(!js.length){m.innerHTML=`<div class="card">Définissez les dates du camp dans les paramètres.</div>`;return}
+  if(!js.includes(jour))jour=js.includes(today())?today():js[0];
+  const c=confirmes().filter(i=>attenduLe(D.reglages,i,jour)).sort((a,b)=>a.nom.localeCompare(b.nom));
+  const p=D.presences[jour]||[];
+  m.innerHTML=`<div class="card"><label>Jour<select id="j">${js.map(j=>`<option value="${j}" ${j===jour?"selected":""}>${date(j,{weekday:"long",day:"numeric",month:"long"})}</option>`).join("")}</select></label>
+  <h2 style="margin-top:14px">Présents : ${c.filter(i=>p.includes(i.id)).length} / ${c.length}</h2>
+  ${c.length?`<label class="check"><input type="checkbox" id="tous"><b>Tout sélectionner</b></label>`:""}
+  ${c.length?c.map(i=>`<label class="check"><input type="checkbox" value="${esc(i.id)}" ${p.includes(i.id)?"checked":""}><span>${esc(i.nom.toUpperCase())} ${esc(i.prenom)} <span class="muted">(${i.age} ans)</span>${i.notes?`<br><span class="warn">⚠️ ${esc(i.notes)}</span>`:""}</span></label>`).join(""):`<span class="muted">Aucun inscrit attendu ce jour-là.</span>`}</div>`;
+  $("#j").onchange=e=>{jour=e.target.value;render()};
+  const cases=[...m.querySelectorAll(".check input:not(#tous)")],tous=$("#tous");
+  const noter=()=>{const l=cases.filter(x=>x.checked).map(x=>x.value);if(l.length)D.presences[jour]=l;else delete D.presences[jour];save();const y=scrollY;render();scrollTo(0,y)};
+  if(tous){const n=cases.filter(x=>x.checked).length;tous.checked=n===cases.length;tous.indeterminate=n>0&&n<cases.length;tous.onchange=()=>{cases.forEach(x=>x.checked=tous.checked);noter()}}
+  cases.forEach(x=>x.onchange=noter);
+};
+
+/* ===== STATISTIQUES ===== */
+function barres(titre,donnees,fmt=n=>n,plein=1){
+  const max=Math.max(plein,...donnees.map(d=>Math.abs(d[1])));
+  return `<div class="card"><h2>${titre}</h2>${donnees.length?donnees.map(([l,v])=>`<div class="bar"><span>${esc(l)}</span><div><i style="width:${Math.max(0,v)/max*100}%"></i></div><span>${fmt(v)}</span></div>`).join(""):`<span class="muted">Pas encore de données.</span>`}</div>`;
+}
+function parMois(paires){
+  const o={};paires.forEach(([d,v])=>{const k=d.slice(0,7);o[k]=(o[k]||0)+v});
+  return Object.keys(o).sort().map(k=>[date(k+"-01",{month:"short",year:"numeric"}),o[k]]);
+}
+VUES.stats=m=>{
+  const c=confirmes(),r=D.reglages;
+  const tranches=[["7 ans et -",0,7],["8-9 ans",8,9],["10-11 ans",10,11],["12-13 ans",12,13],["14-15 ans",14,15],["16 ans et +",16,999]];
+  const enc=D.inscrits.reduce((s,i)=>s+paye(i),0),attendu=c.reduce((s,i)=>s+i.prix,0);
+  const appels=jours().filter(j=>D.presences[j]?.length);
+  const taux=appels.map(j=>{const a=c.filter(i=>attenduLe(r,i,j));return a.length?[date(j,{weekday:"short",day:"numeric",month:"short"}),Math.round(a.filter(i=>D.presences[j].includes(i.id)).length/a.length*100)]:null}).filter(Boolean);
+  const moyen=taux.length&&c.length?Math.round(taux.reduce((a,t)=>a+t[1],0)/taux.length)+" %":"—";
+  m.innerHTML=`<div class="tiles"><div class="tile"><span class="muted">Inscrits confirmés</span><b>${c.length}</b></div><div class="tile"><span class="muted">Taux de présence</span><b>${moyen}</b></div><div class="tile"><span class="muted">Remplissage</span><b>${r.capacite?Math.round(c.length/r.capacite*100):0} %</b></div><div class="tile"><span class="muted">Recette encaissée</span><b>${money(enc)}</b></div><div class="tile"><span class="muted">Attendu (confirmés)</span><b>${money(attendu)}</b></div><div class="tile"><span class="muted">Âge moyen</span><b>${c.length?(c.reduce((s,i)=>s+i.age,0)/c.length).toFixed(1).replace(".",","):"—"}</b></div><div class="tile"><span class="muted">Annulations</span><b>${D.inscrits.filter(i=>i.statut==="annule").length}</b></div></div>
+  ${D.camps.length>1?barres("Inscrits confirmés par camp",campsTries().map(x=>[libelle(x),x.inscrits.filter(i=>i.statut==="confirme").length]))+`<div class="card"><h2>Recette encaissée par camp</h2>${campsTries().map(x=>`<div class="item line"><span>${esc(libelle(x))}</span><b>${money(x.inscrits.reduce((t,i)=>t+paye(i),0),x.reglages.devise)}</b></div>`).join("")}</div>`:""}
+  ${barres("Présence par jour pointé",c.length?taux:[],n=>n+" %",100)}
+  ${barres("Recette par mois",parMois(D.inscrits.flatMap(i=>i.paiements.map(p=>[p.date,p.montant]))),money)}
+  ${barres("Effectifs par tranche d'âge",c.length?tranches.map(([l,a,b])=>[l,c.filter(i=>i.age>=a&&i.age<=b).length]):[])}
+  ${barres("Inscriptions confirmées par mois",parMois(c.map(i=>[i.date,1])))}
+  ${barres("Répartition par formule",c.length?r.tarifs.map(t=>[t.nom,c.filter(i=>i.tarif===t.id).length]).filter(x=>x[1]>0):[])}`;
+};
+
+/* ===== PROGRAMME ===== */
+VUES.programme=m=>{
+  const r=D.reglages,js=jours();
+  m.innerHTML=`<div class="card"><h2>${esc(r.nom)}</h2><div class="pre">📍 ${esc(r.lieu||"Lieu à préciser")}
+📅 ${date(r.debut)} → ${date(r.fin)}
+🕘 ${r.formules.some(f=>f.debut&&f.fin)?esc(horairesFormules(r).join(" ; ")):esc(r.arrivee)+" – "+esc(r.depart)}
+👦 ${esc(r.public)}, ${r.ageMin} à ${r.ageMax} ans
+⏳ Inscription avant le ${date(r.limite)}
+💶 Tarifs
+${lignesTarifs(r).map(x=>"• "+esc(x)).join("\n")}</div>
+  ${r.horaires?`<p class="pre"><b>Horaires</b>\n${esc(r.horaires)}</p>`:""}${r.repas?`<p class="pre"><b>Repas</b>\n${esc(r.repas)}</p>`:""}${r.aApporter?`<p class="pre"><b>À apporter</b>\n${esc(r.aApporter)}</p>`:""}
+  <div class="row noprint"><button id="copier">📋 Copier pour les parents</button><button id="imp">🖨️ Imprimer</button></div></div>
+  ${idees(js)}
+  ${js.length?js.map(j=>{const p=D.programme[j]||{};return `<div class="card"><h2>${date(j,{weekday:"long",day:"numeric",month:"long"})}</h2><div class="grid" data-j="${j}">${zone("matin","Matin",p.matin)}${zone("repas","Repas du jour",p.repas)}${zone("apm","Après-midi",p.apm)}</div></div>`}).join(""):`<div class="card">Définissez les dates du camp pour remplir le programme jour par jour.</div>`}`;
+  m.querySelectorAll("[data-j] textarea").forEach(t=>t.oninput=()=>{const j=t.closest("[data-j]").dataset.j;(D.programme[j]=D.programme[j]||{})[t.name]=t.value;save()});
+  brancherIdees(m);
+  $("#imp").onclick=()=>print();
+  $("#copier").onclick=()=>{
+    const txt=[`⚽ ${r.nom}`,`Lieu : ${r.lieu||"à préciser"}`,`Dates : ${date(r.debut)} au ${date(r.fin)}`,r.formules.some(f=>f.debut&&f.fin)?"Horaires : "+horairesFormules(r).join(" ; "):`Horaires : ${r.arrivee}-${r.depart}`,`Public : ${r.public}, ${r.ageMin} à ${r.ageMax} ans`,"Tarifs :\n"+lignesTarifs(r).map(x=>"• "+x).join("\n"),`Inscription avant le ${date(r.limite)}`,r.repas&&"Repas : "+r.repas,r.aApporter&&"À apporter : "+r.aApporter].filter(Boolean).join("\n");
+    navigator.clipboard.writeText(txt).then(()=>toast("Copié"),()=>toast("Copie impossible ici"));
+  };
+};
+
+/* ===== PARAMÈTRES ===== */
+VUES.params=m=>{
+  const r=D.reglages;
+  const ligne=t=>`<div class="grid tarif" data-id="${esc(t.id)}" style="margin-bottom:8px">${champ("tnom","Tarif libre",t.nom)}<div class="line" style="align-items:flex-end">${champ("tprix","Prix",t.prix,"number","min=0 step=any")}<button type="button" class="danger" aria-label="Retirer la formule">✕</button></div></div>`;
+  m.innerHTML=`<div class="card"><h2>Mes camps (${D.camps.length})</h2><p class="muted">Les réglages ci-dessous concernent le camp choisi en haut de page. Un nouveau camp reprend ses tarifs et horaires.</p><div class="row"><button class="primary" id="addCamp">➕ Nouveau camp</button>${D.camps.length>1?`<button class="danger" id="delCamp">Supprimer ce camp</button>`:""}</div></div>
+  <form id="p"><div class="card"><h2>Le camp</h2><div class="grid">${champ("nom","Nom du camp",r.nom,"text","required")}${champ("lieu","Lieu",r.lieu)}${champ("debut","Début du stage",r.debut,"date")}${champ("fin","Fin du stage",r.fin,"date")}${champ("limite","Date limite d'inscription",r.limite,"date")}${champ("capacite","Nombre de places",r.capacite,"number","min=1")}</div><p class="muted">Si vous définissez des semaines plus bas, le début et la fin du stage sont calculés automatiquement.</p></div>
+  <div class="card"><h2>Public concerné</h2><div class="grid">${champ("ageMin","Âge minimum",r.ageMin,"number","min=3")}${champ("ageMax","Âge maximum",r.ageMax,"number","min=3")}<label class="full">Public<input name="public" value="${esc(r.public)}"></label></div></div>
+  <div class="card"><h2>💶 Devise</h2><label>Devise des tarifs<select name="devise">${Object.entries({...DEVISES,...(DEVISES[r.devise]?{}:{[r.devise]:r.devise})}).map(([k,v])=>`<option value="${esc(k)}" ${k===r.devise?"selected":""}>${esc(v)}</option>`).join("")}</select></label><p class="muted">Changer de devise ne convertit pas les montants.</p></div>
+  <div class="card"><h2>🧩 Formules</h2><p class="muted">Ex. : demi-journée, journée complète. Indiquez les horaires de chacune.</p><div id="fSec"></div><button type="button" class="small" id="addF">➕ Ajouter une formule</button></div>
+  <div class="card"><h2>📅 Semaines et prix</h2><p class="muted">Une carte par semaine : les dates, puis le prix de chaque formule pour 1 semaine ou pour un forfait 2 semaines. Laissez vide un prix non proposé.</p><div id="pSec"></div><button type="button" class="small" id="addP">➕ Ajouter une semaine</button></div>
+  <div class="card"><h2>🏷️ Autres tarifs</h2><p class="muted">Tarifs libres, hors grille (ex. forfait spécial). Retirez-les si vous n'en avez pas besoin.</p><div id="tarifs">${r.tarifs.filter(t=>!t.auto).map(ligne).join("")}</div><button type="button" class="small" id="addT">➕ Ajouter un tarif libre</button></div>
+  <div class="card"><h2>Horaires, repas, matériel</h2><div class="grid">${champ("arrivee","Arrivée",r.arrivee,"time")}${champ("depart","Départ",r.depart,"time")}${zone("horaires","Détail des horaires",r.horaires)}${zone("repas","Repas (ce qui est prévu)",r.repas)}${zone("aApporter","À apporter",r.aApporter)}</div><p class="muted">Le programme et les repas jour par jour se remplissent dans l'onglet Programme.</p></div>
+  <button type="button" class="primary" id="okP" style="width:100%;margin-bottom:14px">Enregistrer les paramètres</button></form>
+  <div class="card"><h2>Apparence</h2><label>Thème<select id="apparence"><option value="fonce">🌙 Foncé</option><option value="clair">☀️ Clair</option></select></label></div>
+  <div class="card"><h2>Sauvegarde (tous les camps)</h2><p class="muted">Les données restent sur cet appareil. Exportez-les régulièrement.</p><div class="row"><button id="exp">⬇️ Sauvegarder</button><label class="btn" style="color:var(--text)">⬆️ Restaurer<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="danger" id="raz">Tout effacer</button></div></div>`;
+  const retirer=()=>m.querySelectorAll(".tarif button").forEach(b=>b.onclick=()=>b.closest(".tarif").remove());
+  retirer();
+  /* grille : formules, semaines, prix */
+  const val=(x,n)=>{const v=x.querySelector(`[name=${n}]`).value.trim();return v===""?null:Math.max(0,num(v))};
+  const lireGrille=()=>({
+    formules:[...m.querySelectorAll(".fl")].map(b=>({id:b.dataset.id,nom:b.querySelector("[name=fnom]").value.trim(),debut:b.querySelector("[name=fdeb]").value,fin:b.querySelector("[name=ffin]").value,repas:b.querySelector("[name=frepas]").checked})),
+    periodes:[...m.querySelectorAll(".pe")].map(b=>({id:b.dataset.id,nom:b.querySelector("[name=pnom]").value.trim(),debut:b.querySelector("[name=pdeb]").value,fin:b.querySelector("[name=pfin]").value,prix:Object.fromEntries([...b.querySelectorAll(".px")].map(x=>[x.dataset.f,{s1:val(x,"s1"),s2:val(x,"s2")}]))}))
+  });
+  const ligneF=f=>`<div class="bloc fl" data-id="${esc(f.id)}"><div class="line"><b>Formule</b><button type="button" class="small danger" data-delf aria-label="Retirer cette formule">✕</button></div><div class="grid">${champ("fnom","Nom",f.nom,"text","placeholder='Ex. : Demi-journée'")}<span></span>${champ("fdeb","De",f.debut,"time")}${champ("ffin","À",f.fin,"time")}<label class="check full" style="border:0;padding:4px 0"><input type="checkbox" name="frepas" ${f.repas?"checked":""}><span>Déjeuner inclus</span></label></div></div>`;
+  const ligneP=(p,k,fs)=>`<div class="bloc pe" data-id="${esc(p.id)}"><div class="line"><b>Semaine ${k+1}</b><button type="button" class="small danger" data-delp aria-label="Retirer cette semaine">✕</button></div>
+    <div class="grid">${champ("pnom","Nom",p.nom)}<span></span>${champ("pdeb","Du",p.debut,"date")}${champ("pfin","Au",p.fin,"date")}</div><p class="muted nj" style="margin:6px 0 0"></p>
+    ${fs.length?fs.map(f=>{const px=(p.prix&&p.prix[f.id])||{};return `<div class="px" data-f="${esc(f.id)}"><b>${esc(f.nom||"Formule")}</b> <span class="muted">${esc(horaireFormule(f))}</span><div class="grid">${champ("s1","1 semaine",px.s1??"","number","min=0 step=any inputmode=decimal")}${champ("s2","2 semaines",px.s2??"","number","min=0 step=any inputmode=decimal")}</div></div>`}).join(""):`<p class="warn">Ajoutez d'abord une formule dans la carte précédente.</p>`}</div>`;
+  const dessiner=g=>{
+    $("#fSec").innerHTML=g.formules.length?g.formules.map(ligneF).join(""):`<p class="muted">Aucune formule pour l'instant.</p>`;
+    $("#pSec").innerHTML=g.periodes.length?g.periodes.map((p,k)=>ligneP(p,k,g.formules)).join(""):`<p class="muted">Aucune semaine pour l'instant.</p>`;
+    m.querySelectorAll("[data-delf]").forEach(b=>b.onclick=()=>{const g2=lireGrille(),id=b.closest(".fl").dataset.id;g2.formules=g2.formules.filter(f=>f.id!==id);dessiner(g2)});
+    m.querySelectorAll("[data-delp]").forEach(b=>b.onclick=()=>{const g2=lireGrille(),id=b.closest(".pe").dataset.id;g2.periodes=g2.periodes.filter(p=>p.id!==id);dessiner(g2)});
+    m.querySelectorAll(".fl [name=fnom]").forEach(x=>x.oninput=()=>{const id=x.closest(".fl").dataset.id;m.querySelectorAll(`.px[data-f="${id}"] b`).forEach(b=>b.textContent=x.value||"Formule")});
+    m.querySelectorAll(".pe").forEach(b=>{const maj=()=>{const n=nbJours(b.querySelector("[name=pdeb]").value,b.querySelector("[name=pfin]").value);b.querySelector(".nj").textContent=n?n+" jour"+(n>1?"s":""):""};b.querySelectorAll("[type=date]").forEach(x=>x.oninput=maj);maj()});
+  };
+  dessiner({formules:structuredClone(r.formules),periodes:structuredClone(r.periodes)});
+  $("#addF").onclick=()=>{const g=lireGrille();g.formules.push({id:uid(),nom:"",debut:"",fin:"",repas:false});dessiner(g)};
+  $("#addP").onclick=()=>{const g=lireGrille(),d=g.periodes.at(-1);g.periodes.push({id:uid(),nom:"Semaine "+(g.periodes.length+1),debut:d?decaler(d.debut,7):"",fin:d?decaler(d.fin,7):"",prix:d?structuredClone(d.prix):{}});dessiner(g)};
+  $("#apparence").value=document.documentElement.dataset.theme;
+  $("#apparence").onchange=e=>{appliquerTheme(e.target.value);try{localStorage.setItem("campfoot-theme",e.target.value)}catch(x){}};
+  $("#addCamp").onclick=()=>{
+    const c=nouveauCamp({...structuredClone(r),nom:"Nouveau camp",debut:"",fin:"",limite:"",periodes:structuredClone(r.periodes).map(p=>({...p,debut:"",fin:""}))});
+    D.camps.push(c);D.actif=c.id;ouverts.add(c.id);jour="";save();render();scrollTo(0,0);toast("Camp créé : réglez-le puis enregistrez");
+  };
+  if($("#delCamp"))$("#delCamp").onclick=()=>ask(`Supprimer définitivement le camp « ${r.nom} » avec ses ${D.inscrits.length} inscription(s), leurs paiements, présences et programme ?`,()=>{D.camps=D.camps.filter(c=>c.id!==D.actif);D.actif=campsTries()[0].id;jour="";save();render()});
+  $("#addT").onclick=()=>{$("#tarifs").insertAdjacentHTML("beforeend",ligne({id:uid(),nom:"",prix:0}));retirer()};
+  $("#p").onsubmit=e=>e.preventDefault();
+  $("#okP").onclick=()=>{
+    const E=$("#p").elements,n={...r};
+    if(!E.nom.value.trim())return toast("Donnez un nom au camp");
+    ["nom","lieu","debut","fin","limite","public","devise","arrivee","depart","horaires","repas","aApporter"].forEach(k=>n[k]=E[k].value.trim());
+    ["capacite","ageMin","ageMax"].forEach(k=>n[k]=Math.round(num(E[k].value)));
+    if(n.debut&&n.fin&&n.fin<n.debut)return toast("La fin précède le début");
+    if(n.ageMax<n.ageMin)return toast("Âges incohérents");
+    const g=lireGrille();
+    if(g.formules.some(f=>!f.nom))return toast("Donnez un nom à chaque formule");
+    for(const [k,p] of g.periodes.entries()){
+      if(!p.nom)p.nom="Semaine "+(k+1);
+      if(!!p.debut!==!!p.fin)return toast(p.nom+" : indiquez les deux dates");
+      if(p.debut&&p.fin<p.debut)return toast(p.nom+" : la fin précède le début");
+    }
+    n.formules=g.formules;n.periodes=g.periodes;
+    const ds=g.periodes.filter(p=>p.debut&&p.fin);
+    if(ds.length){n.debut=ds.map(p=>p.debut).sort()[0];n.fin=ds.map(p=>p.fin).sort().at(-1)}
+    const libres=[...m.querySelectorAll(".tarif")].map(l=>({id:l.dataset.id,nom:l.querySelector("[name=tnom]").value.trim()||"Tarif",prix:num(l.querySelector("[name=tprix]").value)}));
+    n.tarifs=genererTarifs(n,libres,D.inscrits);
+    if(!n.tarifs.length)return toast("Ajoutez au moins un prix ou un tarif libre");
+    D.reglages=n;save();render();toast("Paramètres enregistrés");
+  };
+  $("#exp").onclick=()=>telecharger("campfoot-"+today()+".json",JSON.stringify(D),"application/json");
+  $("#imp").onchange=async e=>{
+    try{const s=nettoyer(JSON.parse(await e.target.files[0].text())),total=s.camps.reduce((t,c)=>t+c.inscrits.length,0);
+      ask(`Remplacer les données actuelles par cette sauvegarde (${s.camps.length} camp(s), ${total} inscription(s)) ?`,()=>{D=s;save();render();toast("Données restaurées")});
+    }catch(x){toast("Fichier non valide")}
+    e.target.value="";
+  };
+  $("#raz").onclick=()=>ask("Effacer définitivement tous les camps, inscriptions et paramètres ?",()=>{D=DEFAUT();save();render()});
+};
+
+/* ===== IDÉES DE SÉANCES ===== */
+const PUBLICS={
+  enfants:{nom:"Enfants (6-9 ans)",durees:[10,12,12,20,6],echauf:"Jeu du chat avec un ballon par joueur, puis « 1, 2, 3 soleil » balle au pied.",calme:"Marche, jonglage libre, chacun dit ce qu'il a aimé."},
+  preados:{nom:"Préadolescents (10-13 ans)",durees:[15,18,18,19,5],echauf:"Footing avec ballon, gammes (montées de genoux, pas chassés), toro 4 contre 1.",calme:"Trottinement, étirements légers, bilan en deux points."},
+  ados:{nom:"Adolescents (14 ans et +)",durees:[20,22,22,19,7],echauf:"Mobilité articulaire, appuis et accélérations progressives, toro 5 contre 2.",calme:"Footing lent, étirements, retour tactique collectif."}
+};
+const THEMES={
+  passes:{nom:"Passes",
+    enfants:["Par deux à 5 m : passe de l'intérieur du pied, contrôle, passe.","Les portes : par deux, réussir le plus de passes à travers des portes de cônes.","3 contre 3 sur petits buts : le but compte après 2 passes.","Faire regarder le partenaire avant de passer."],
+    preados:["Carré de passes : passer et suivre son ballon, contrôle orienté.","Conservation 4 contre 2 dans un carré de 10 m.","5 contre 5 avec 2 jokers sur les côtés.","Se rendre disponible après chaque passe."],
+    ados:["Circuit en losange : une-deux, troisième homme, deux touches maximum.","Conservation 6 contre 3 avec pressing à la perte.","8 contre 8 : un but compte double après un changement d'aile.","Passer fort au sol et jouer dans le bon pied."]},
+  dribbles:{nom:"Dribbles",
+    enfants:["Slalom entre les cônes, pied droit puis pied gauche.","Le requin : traverser la zone sans se faire prendre son ballon.","1 contre 1 vers un mini-but.","Petites touches, tête relevée de temps en temps."],
+    preados:["Feintes face à un cône : passement de jambes, crochet, roulette.","1 contre 1 avec deux portes à attaquer.","4 contre 4 : but par conduite à travers la ligne adverse.","Changer de rythme juste après la feinte."],
+    ados:["Conduite en vitesse avec changements de direction au signal.","1 contre 1 puis 2 contre 1 en couloir, finition au but.","7 contre 7 avec couloirs réservés au duel.","Choisir entre dribbler et passer selon la zone."]},
+  tirs:{nom:"Tirs",
+    enfants:["Tirs dans de grandes cibles à 6 m, des deux pieds.","Course, contrôle, tir face à un gardien.","Mini-matchs 3 contre 3 avec beaucoup de buts.","Pied d'appui à côté du ballon."],
+    preados:["Contrôle orienté puis frappe à l'entrée de la surface.","Centre en retrait et reprise du plat du pied.","4 contre 4 + gardiens sur terrain réduit.","Cadrer avant de chercher la puissance."],
+    ados:["Frappes après appui-remise, des deux côtés.","Vagues offensives 3 contre 2 avec 10 secondes pour finir.","6 contre 6 + gardiens : frapper dès que possible.","Regarder le gardien, viser le poteau opposé."]},
+  collectif:{nom:"Jeu collectif",
+    enfants:["Passe à dix par équipes de 4.","Déménageurs de ballons en équipe, avec relais.","4 contre 4 libre sur petits buts.","Éviter que tout le monde coure sur le ballon."],
+    preados:["Jeu de position 4 contre 4 + 2 jokers.","Sortie de balle 5 contre 3 depuis le gardien.","7 contre 7 avec zones à respecter.","Occuper la largeur et la profondeur."],
+    ados:["Circuits tactiques : renversement et débordement.","Transition 6 contre 6 : attaquer en moins de 8 secondes après récupération.","Match à thème 9 contre 9 selon le système choisi.","Communiquer et coulisser en bloc."]},
+  attaque:{nom:"Attaque",
+    enfants:["Les pirates : partir en conduite, traverser la zone gardée et marquer dans un mini-but.","2 contre 1 vers le but : passer au partenaire libre ou tirer.","3 contre 3 avec deux mini-buts à attaquer.","Aller vers le but dès que l'espace est libre."],
+    preados:["Une-deux avec un appui puis frappe au but.","3 contre 2 : fixer le défenseur, donner au joueur libre et finir.","6 contre 6 avec couloirs : but double après un centre.","Attaquer les espaces et faire des appels dans le dos."],
+    ados:["Combinaisons à trois : appui, remise, appel en profondeur et finition.","Attaque rapide 4 contre 3 puis repli sur contre-attaque.","8 contre 8 : alterner attaque placée et contre-attaque.","Coordonner les appels : un décroche, l'autre prend la profondeur."]},
+  defense:{nom:"Défense",
+    enfants:["Le miroir : suivre les déplacements de son partenaire.","Protéger sa maison : empêcher les ballons d'entrer dans le carré.","3 contre 3 avec un point par ballon récupéré.","Rester debout, ne pas se jeter."],
+    preados:["1 contre 1 : approche, freinage, orientation de l'attaquant.","2 contre 2 : cadrage et couverture.","5 contre 5 : point bonus pour une récupération haute.","Se placer entre le ballon et son but."],
+    ados:["Coulissement d'une ligne de 4 sur circulation du ballon.","Pressing déclenché au signal en 6 contre 6.","8 contre 8 : bloc compact sur 30 mètres.","Définir ensemble les déclencheurs du pressing."]},
+  gardien:{nom:"Gardien de but",
+    enfants:["Attraper des ballons lancés doucement, mains en W.","Se déplacer entre deux cônes puis bloquer un ballon roulant.","Tirs au but à tour de rôle : chacun passe dans les buts.","Valoriser chaque arrêt, sans forcer les plongeons."],
+    preados:["Prises de balle : au sol, au ventre, en hauteur.","Plongeons depuis la position à genoux puis debout.","Frappes variées après un déplacement.","Rester sur la pointe des pieds au moment du tir."],
+    ados:["Jeu au pied : contrôle et relance courte ou longue.","Sorties aériennes et duels en 1 contre 1.","Opposition avec centres et frappes enchaînées.","Diriger sa défense à la voix."]}
+};
+let theme="passes",pub="enfants";
+function seance(){
+  const p=PUBLICS[pub],t=THEMES[theme],e=t[pub],d=p.durees;
+  return {total:d.reduce((a,b)=>a+b,0),conseil:e[3],blocs:[["Échauffement",d[0],p.echauf],["Atelier 1",d[1],e[0]],["Atelier 2",d[2],e[1]],["Jeu",d[3],e[2]],["Retour au calme",d[4],p.calme]]};
+}
+function idees(js){
+  const opt=(o,v)=>Object.entries(o).map(([k,x])=>`<option value="${k}" ${k===v?"selected":""}>${x.nom}</option>`).join("");
+  return `<details class="card noprint" id="idees"><summary>💡 Idées de séances d'entraînement</summary>
+  <div class="grid" style="margin-top:12px"><label>Thème<select id="th">${opt(THEMES,theme)}</select></label><label>Public<select id="pu">${opt(PUBLICS,pub)}</select></label></div><div id="seance"></div>
+  ${js.length?`<div class="grid" style="margin-top:12px"><label>Jour<select id="sj">${js.map((j,k)=>`<option value="${j}">J${k+1} · ${date(j,{weekday:"short",day:"numeric",month:"short"})}</option>`).join("")}</select></label><label>Moment<select id="sm"><option value="matin">Matin</option><option value="apm">Après-midi</option></select></label></div><div class="row"><button class="primary" id="ajSeance">Ajouter au programme</button></div>`:`<p class="muted">Définissez les dates du camp pour ajouter une séance au programme.</p>`}</details>`;
+}
+function brancherIdees(m){
+  const voir=()=>{const s=seance();$("#seance").innerHTML=`<p class="muted">Durée : ${s.total} min</p>${s.blocs.map(([n,d,t])=>`<div class="item"><b>${n}</b> <span class="muted">(${d} min)</span><br>${esc(t)}</div>`).join("")}<p class="warn">👉 ${esc(s.conseil)}</p>`};
+  voir();
+  $("#th").onchange=e=>{theme=e.target.value;voir()};
+  $("#pu").onchange=e=>{pub=e.target.value;voir()};
+  if($("#ajSeance"))$("#ajSeance").onclick=()=>{
+    const j=$("#sj").value,mo=$("#sm").value,s=seance(),p=D.programme[j]=D.programme[j]||{};
+    const txt=`${THEMES[theme].nom}, ${PUBLICS[pub].nom} (${s.total} min)\n`+s.blocs.map(([n,d,t])=>`• ${n} ${d} min : ${t}`).join("\n");
+    p[mo]=p[mo]?p[mo]+"\n\n"+txt:txt;save();
+    const z=m.querySelector(`[data-j="${j}"] [name="${mo}"]`);if(z)z.value=p[mo];
+    toast("Séance ajoutée au programme");
+  };
+}
+
+/* ===== SIMULATION SUR TERRAIN ===== */
+const OBJETS={bleu:"🔵 Joueur",rouge:"🔴 Adversaire",gardien:"🟡 Gardien",ballon:"⚽ Ballon",cone:"🔺 Cône",but:"🥅 Mini-but",passe:"┄▶ Passe",course:"━▶ Course"};
+const OUTILS={main:"✋ Déplacer",...OBJETS,gomme:"🧽 Gomme"};
+let outil="main",annul=[];
+const fleche=t=>t==="passe"||t==="course";
+function dessin(o,n){
+  if(fleche(o.t)){
+    const a=Math.atan2(o.y2-o.y,o.x2-o.x),p=d=>`${o.x2-3*Math.cos(a+d)},${o.y2-3*Math.sin(a+d)}`,c=o.t==="passe"?"#ffffff":"#ffe066";
+    return `<g data-n="${n}"><line x1="${o.x}" y1="${o.y}" x2="${o.x2}" y2="${o.y2}" stroke="transparent" stroke-width="5"/><line x1="${o.x}" y1="${o.y}" x2="${o.x2}" y2="${o.y2}" stroke="${c}" stroke-width="0.8" ${o.t==="passe"?'stroke-dasharray="2 1.4"':""}/><polygon points="${o.x2},${o.y2} ${p(0.5)} ${p(-0.5)}" fill="${c}"/></g>`;
+  }
+  const couleur={bleu:"#2f7de1",rouge:"#e0483e",gardien:"#f2c230"}[o.t];
+  let f="";
+  if(couleur)f=`<circle r="3" fill="${couleur}" stroke="#fff" stroke-width="0.5"/><text y="1.1" text-anchor="middle" font-size="3.2" font-family="sans-serif" font-weight="bold" fill="#fff">${o.num||""}</text>`;
+  else if(o.t==="ballon")f=`<circle r="1.8" fill="#fff" stroke="#111" stroke-width="0.4"/><circle r="0.6" fill="#111"/>`;
+  else if(o.t==="cone")f=`<polygon points="0,-2.4 2.2,1.8 -2.2,1.8" fill="#ff8a1f" stroke="#7a3d00" stroke-width="0.3"/>`;
+  else f=`<rect x="-5" y="-1.8" width="10" height="3.6" fill="#ffffff55" stroke="#fff" stroke-width="0.8"/>`;
+  return `<g data-n="${n}" transform="translate(${o.x} ${o.y})"><circle r="4" fill="transparent"/>${f}</g>`;
+}
+function pelouse(){
+  const L='fill="none" stroke="#ffffffcc" stroke-width="0.4"';
+  const bout=`<rect x="13.84" y="0" width="40.32" height="16.5" ${L}/><rect x="24.84" y="0" width="18.32" height="5.5" ${L}/><circle cx="34" cy="11" r="0.5" fill="#fff"/><path d="M26.7 16.5 A9.15 9.15 0 0 0 41.3 16.5" ${L}/><rect x="30.34" y="-2" width="7.32" height="2" ${L}/>`;
+  let h=`<rect x="-3" y="-3" width="74" height="111" fill="#2e7d43"/>`;
+  for(let y=0;y<105;y+=21)h+=`<rect x="0" y="${y}" width="68" height="10.5" fill="#348a4b"/>`;
+  return h+`<rect x="0" y="0" width="68" height="105" ${L}/><line x1="0" y1="52.5" x2="68" y2="52.5" ${L}/><circle cx="34" cy="52.5" r="9.15" ${L}/><circle cx="34" cy="52.5" r="0.5" fill="#fff"/>${bout}<g transform="rotate(180 34 52.5)">${bout}</g>`;
+}
+VUES.terrain=m=>{
+  const T=D.terrain,vb=T.demi?"-3 -3 74 58.5":"-3 -3 74 111";
+  m.innerHTML=`<div class="card"><div class="outils">${Object.entries(OUTILS).map(([k,v])=>`<button class="small ${k===outil?"on":""}" data-outil="${k}">${v}</button>`).join("")}</div>
+  <p class="muted" id="aide"></p>
+  <svg id="terrain" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Terrain de football"></svg>
+  <div class="row"><button class="small" id="annuler">↩️ Annuler</button><button class="small" id="vue">${T.demi?"Terrain entier":"Demi-terrain"}</button><button class="small danger" id="vider">Vider</button><button class="small" id="png">🖼️ Image</button></div></div>
+  <div class="card"><h2>Mes séances</h2><label>Nom<input id="sn" placeholder="Ex. : Atelier passes U11"></label><div class="row"><button class="primary" id="garder">Enregistrer le schéma</button></div>
+  ${D.seances.map((s,k)=>`<div class="item line"><span>${esc(s.nom)}</span><span><button class="small" data-ouvrir="${k}">Ouvrir</button> <button class="small danger" data-suppr="${k}" aria-label="Supprimer">✕</button></span></div>`).join("")}</div>`;
+  const svg=$("#terrain");
+  const dessiner=()=>svg.innerHTML=pelouse()+T.items.map(dessin).join("");
+  const aide=()=>$("#aide").textContent=outil==="main"?"Faites glisser un élément pour le déplacer.":outil==="gomme"?"Touchez un élément pour l'effacer.":fleche(outil)?"Glissez le doigt du départ vers l'arrivée.":"Touchez le terrain pour placer l'élément.";
+  const memo=()=>{annul.push(JSON.stringify(T.items));if(annul.length>50)annul.shift()};
+  const point=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return {x:Math.round(Math.min(68,Math.max(0,p.x))*10)/10,y:Math.round(Math.min(105,Math.max(0,p.y))*10)/10}};
+  let geste=null;
+  svg.onpointerdown=e=>{
+    e.preventDefault();
+    const g=e.target.closest("[data-n]"),n=g?+g.dataset.n:-1,p=point(e);
+    if(outil==="gomme"){if(n>=0){memo();T.items.splice(n,1);save();dessiner()}return}
+    if(fleche(outil)){memo();T.items.push({t:outil,...p,x2:p.x,y2:p.y});geste={neuf:true,o:T.items.at(-1)}}
+    else if(n>=0){memo();geste={o:T.items[n],depart:p,avant:{...T.items[n]}}}
+    else if(outil!=="main"){
+      memo();const o={t:outil,...p};
+      if(["bleu","rouge","gardien"].includes(outil))o.num=T.items.filter(i=>i.t===outil).reduce((a,i)=>Math.max(a,i.num||0),0)+1;
+      T.items.push(o);geste={o,depart:p,avant:{...o}};dessiner();
+    }
+    if(geste)try{svg.setPointerCapture(e.pointerId)}catch(x){}
+  };
+  svg.onpointermove=e=>{
+    if(!geste)return;
+    const p=point(e),o=geste.o;
+    if(geste.neuf){o.x2=p.x;o.y2=p.y}
+    else{const dx=p.x-geste.depart.x,dy=p.y-geste.depart.y,a=geste.avant;o.x=a.x+dx;o.y=a.y+dy;if(fleche(o.t)){o.x2=a.x2+dx;o.y2=a.y2+dy}}
+    dessiner();
+  };
+  svg.onpointerup=svg.onpointercancel=()=>{
+    if(!geste)return;
+    if(geste.neuf&&Math.hypot(geste.o.x2-geste.o.x,geste.o.y2-geste.o.y)<3){T.items.pop();annul.pop()}
+    geste=null;save();dessiner();
+  };
+  dessiner();aide();
+  m.querySelectorAll("[data-outil]").forEach(b=>b.onclick=()=>{outil=b.dataset.outil;m.querySelectorAll("[data-outil]").forEach(x=>x.classList.toggle("on",x===b));aide()});
+  $("#annuler").onclick=()=>{if(!annul.length)return toast("Rien à annuler");T.items=JSON.parse(annul.pop());save();dessiner()};
+  $("#vider").onclick=()=>{if(!T.items.length)return;memo();T.items=[];save();dessiner();toast("Terrain vidé (Annuler pour revenir)")};
+  $("#vue").onclick=()=>{T.demi=!T.demi;save();render()};
+  $("#garder").onclick=()=>{
+    const nom=$("#sn").value.trim();if(!nom)return toast("Donnez un nom au schéma");
+    const s={nom,demi:!!T.demi,items:structuredClone(T.items)},k=D.seances.findIndex(x=>x.nom===nom);
+    const ok=()=>{k<0?D.seances.push(s):D.seances[k]=s;save();render();toast("Schéma enregistré")};
+    k<0?ok():ask(`Remplacer le schéma « ${nom} » ?`,ok);
+  };
+  m.querySelectorAll("[data-ouvrir]").forEach(b=>b.onclick=()=>{const s=D.seances[+b.dataset.ouvrir];memo();D.terrain={demi:s.demi,items:structuredClone(s.items)};save();render();scrollTo(0,0)});
+  m.querySelectorAll("[data-suppr]").forEach(b=>b.onclick=()=>{const k=+b.dataset.suppr;ask(`Supprimer définitivement le schéma « ${D.seances[k].nom} » ?`,()=>{D.seances.splice(k,1);save();render()})});
+  $("#png").onclick=()=>{
+    const [, , w,h]=vb.split(" ").map(Number),c=svg.cloneNode(true),img=new Image();
+    c.setAttribute("width",w*14);c.setAttribute("height",h*14);
+    img.onload=()=>{const cv=document.createElement("canvas");cv.width=w*14;cv.height=h*14;cv.getContext("2d").drawImage(img,0,0);cv.toBlob(b=>telecharger("seance-"+today()+".png",b,"image/png"))};
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c));
+  };
+};
+function nettoyerSchema(s){
+  const n=v=>Math.min(110,Math.max(-5,num(v)));
+  return {demi:!!s?.demi,items:(s?.items||[]).filter(o=>OBJETS[o.t]).map(o=>({t:o.t,x:n(o.x),y:n(o.y),...(fleche(o.t)?{x2:n(o.x2),y2:n(o.y2)}:{num:Math.round(num(o.num))})}))};
+}
+
+/* ===== FACTURES ===== */
+const brut=n=>(Math.round(n*100)/100).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g," ").replace(/\u2212/g,"-");
+const argent=(n,c)=>brut(n)+" "+c.reglages.devise;
+const dateLongue=s=>date(s,{day:"numeric",month:"long",year:"numeric"});
+let enfantFacture="";
+const sansAccent=t=>String(t).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+
+function factureData(c,i){
+  const r=c.reglages,t=r.tarifs.find(x=>x.id===i.tarif);
+  const arr=n=>Math.round(n*100)/100;
+  const dt=datesTarif(r,t),f=t&&t.auto?r.formules.find(x=>x.id===t.formule):null;
+  const periode=dt?[dt[0],dt[1]]:(r.debut?[r.debut,r.fin]:null);
+  const quoi=t?(t.auto?(f?f.nom:"Formule")+" - "+(t.duree===1?"1 semaine":"forfait 2 semaines"):t.nom):"Participation au camp";
+  const lignes=[{d:quoi+" - "+r.nom+(periode?" ("+date(periode[0])+(periode[1]&&periode[1]!==periode[0]?" au "+date(periode[1]):"")+")":""),q:1,pu:t?t.prix:i.prix}];
+  if(t&&arr(i.prix)!==arr(t.prix))lignes.push({d:i.prix<t.prix?"Remise"+(i.remisePct?" "+String(i.remisePct).replace(".",",")+" %":"")+(i.motifRemise?" - "+i.motifRemise:""):"Supplément",q:1,pu:arr(i.prix-t.prix)});
+  const total=arr(i.prix),paye_=arr(paye(i)),solde=arr(total-paye_);
+  return {lignes,total,paye:paye_,solde,paiements:i.paiements,dates:periode,horaires:f&&horaireFormule(f)?horaireFormule(f):(r.arrivee&&r.depart?r.arrivee+" - "+r.depart:"")};
+}
+
+/* --- Écriture d'un PDF sans bibliothèque (police Helvetica standard) --- */
+const CP1252={8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
+const LARG_N="278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584".split(" ").map(Number);
+const LARG_G="278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584".split(" ").map(Number);
+function octets(t){
+  const o=[];
+  for(const ch of String(t)){
+    let c=ch.codePointAt(0);
+    if(c===0x202f||c===0xa0)c=32;
+    else if(CP1252[c])c=CP1252[c];
+    else if(c>0xffff)continue;
+    else if(c>255||(c>=128&&c<160))c=63;
+    o.push(c);
+  }
+  return o;
+}
+function larg(t,gras,taille){
+  const tab=gras?LARG_G:LARG_N;let w=0;
+  for(const ch of String(t)){const c=ch.normalize("NFD").charCodeAt(0);w+=(c>=32&&c<=126?tab[c-32]:556)}
+  return w*taille/1000;
+}
+function coupe(texte,l,gras,taille){
+  const sortie=[];
+  String(texte||"").split("\n").forEach(par=>{
+    let ligne="";
+    par.split(" ").forEach(mot=>{
+      const essai=ligne?ligne+" "+mot:mot;
+      if(ligne&&larg(essai,gras,taille)>l){sortie.push(ligne);ligne=mot}else ligne=essai;
+    });
+    sortie.push(ligne);
+  });
+  return sortie;
+}
+function nouveauPDF(){
+  const pages=[],H=842;let cur=null;
+  const hex=b=>b.map(x=>x.toString(16).padStart(2,"0")).join("");
+  const rvb=c=>c.map(v=>(v/255).toFixed(3)).join(" ");
+  const api={
+    page(){cur=[];pages.push(cur);return pages.length},
+    aller(k){cur=pages[k]},
+    nb:()=>pages.length,
+    t(x,y,txt,o={}){
+      const s=o.s||10,b=!!o.b,c=o.c||[0,0,0],w=larg(txt,b,s);
+      const xx=o.al==="r"?x-w:o.al==="c"?x-w/2:x;
+      cur.push(`BT /${b?"F2":"F1"} ${s} Tf ${rvb(c)} rg ${xx.toFixed(2)} ${(H-y).toFixed(2)} Td <${hex(octets(txt))}> Tj ET`);
+    },
+    r(x,y,w,h,c){cur.push(`${rvb(c)} rg ${x} ${H-y-h} ${w} ${h} re f`)},
+    l(x1,y1,x2,y2,c,ep=0.6){cur.push(`${rvb(c)} RG ${ep} w ${x1} ${H-y1} m ${x2} ${H-y2} l S`)},
+    fin(){
+      const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+      const add=s=>{const b=enc.encode(s);parts.push(b);len+=b.length};
+      const obj=(n,s)=>{offs[n]=len;add(`${n} 0 obj\n${s}\nendobj\n`)};
+      add("%PDF-1.4\n%âãÏÓ\n");
+      obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+      obj(2,`<< /Type /Pages /Kids [${pages.map((_,k)=>`${6+2*k} 0 R`).join(" ")}] /Count ${pages.length} >>`);
+      obj(3,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+      obj(4,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+      pages.forEach((p,k)=>{
+        const flux=p.join("\n");
+        obj(5+2*k,`<< /Length ${enc.encode(flux).length} >>\nstream\n${flux}\nendstream`);
+        obj(6+2*k,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${5+2*k} 0 R >>`);
+      });
+      const n=4+2*pages.length,xref=len;
+      let x=`xref\n0 ${n+1}\n0000000000 65535 f \n`;
+      for(let k=1;k<=n;k++)x+=String(offs[k]).padStart(10,"0")+" 00000 n \n";
+      add(x+`trailer\n<< /Size ${n+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+      const out=new Uint8Array(len);let p=0;parts.forEach(b=>{out.set(b,p);p+=b.length});
+      return out;
+    }
+  };
+  return api;
+}
+
+function facturePDF(c,i,o,num,dt){
+  const f=factureData(c,i),r=c.reglages,P=nouveauPDF();
+  const L=40,R=555,NAVY=[14,20,28],ACC=[88,169,244],GRIS=[100,110,120],CL=[236,241,247],BLANC=[255,255,255],LIGNE=[205,214,224];
+  let y=0;
+  const paragraphe=(x,yy,txt,l,op={})=>{const s=op.s||10,lh=op.lh||s*1.4;coupe(txt,l,op.b,s).forEach(li=>{P.t(x,yy,li,op);yy+=lh});return yy};
+  const debut=()=>{
+    P.page();
+    P.r(0,0,595,92,NAVY);P.r(0,92,595,4,ACC);
+    P.t(L,52,"FACTURE",{s:28,b:true,c:BLANC});
+    P.t(L,74,"N° "+num,{s:11,c:[200,215,235]});
+    P.t(R,46,o.nom,{s:13,b:true,c:BLANC,al:"r"});
+    P.t(R,66,"Émise le "+dateLongue(dt),{s:10,c:[200,215,235],al:"r"});
+    y=126;
+  };
+  const suite=()=>{P.page();P.t(L,50,"Facture N° "+num+" (suite)",{s:11,b:true,c:GRIS});y=80};
+  const besoin=h=>{if(y+h>790)suite()};
+
+  debut();
+  // Émetteur / client
+  P.t(L,y,"ÉMETTEUR",{s:8,b:true,c:GRIS});P.t(320,y,"FACTURÉ À",{s:8,b:true,c:GRIS});
+  let yl=y+16,yr=y+16;
+  yl=paragraphe(L,yl,o.nom,250,{s:11,b:true});
+  if(o.adresse)yl=paragraphe(L,yl,o.adresse,250);
+  if(o.tel)yl=paragraphe(L,yl,"Tél. : "+o.tel,250);
+  if(o.email)yl=paragraphe(L,yl,o.email,250);
+  const enfant=i.prenom+" "+i.nom.toUpperCase();
+  yr=paragraphe(320,yr,i.parent||"Parent(s) de "+enfant,235,{s:11,b:true});
+  if(i.parent)yr=paragraphe(320,yr,"Parent de "+enfant,235);
+  if(i.tel)yr=paragraphe(320,yr,"Tél. : "+i.tel,235);
+  y=Math.max(yl,yr)+14;
+
+  // Participant et camp
+  const infos=[["Participant",enfant+" ("+i.age+" ans)"],["Camp",r.nom],["Dates",f.dates?"du "+dateLongue(f.dates[0])+(f.dates[1]?" au "+dateLongue(f.dates[1]):""):"à préciser"]];
+  if(r.lieu)infos.push(["Lieu",r.lieu]);
+  if(f.horaires)infos.push(["Horaires",f.horaires]);
+  P.r(L,y,R-L,infos.length*16+14,CL);
+  infos.forEach(([k,v],n)=>{P.t(L+12,y+20+n*16,k,{s:9,b:true,c:GRIS});P.t(L+90,y+20+n*16,v,{s:10})});
+  y+=infos.length*16+34;
+
+  // Tableau des prestations
+  const tableau=(cols,lignes)=>{
+    besoin(40);
+    P.r(L,y,R-L,22,NAVY);
+    cols.forEach(k=>P.t(k.al==="r"?k.x:k.x,y+15,k.t,{s:9,b:true,c:BLANC,al:k.al}));
+    y+=22;
+    lignes.forEach(li=>{
+      const desc=coupe(li[0],cols[0].w,false,10),h=desc.length*13+10;
+      besoin(h);
+      desc.forEach((d,n)=>P.t(cols[0].x,y+16+n*13,d,{s:10}));
+      li.slice(1).forEach((v,n)=>P.t(cols[n+1].x,y+16,v,{s:10,al:"r"}));
+      y+=h;P.l(L,y,R,y,LIGNE);
+    });
+  };
+  tableau([{t:"Désignation",x:L+8,w:290},{t:"Qté",x:385,al:"r"},{t:"Prix unitaire",x:470,al:"r"},{t:"Total",x:R-8,al:"r"}],
+    f.lignes.map(l=>[l.d,String(l.q),argent(l.pu,c),argent(l.q*l.pu,c)]));
+
+  // Totaux
+  besoin(90);y+=22;
+  P.t(400,y,"Total à payer",{s:11,b:true});P.t(R-8,y,argent(f.total,c),{s:11,b:true,al:"r"});y+=20;
+  P.t(400,y,"Déjà payé",{s:10});P.t(R-8,y,argent(f.paye,c),{s:10,al:"r"});y+=10;
+  P.l(400,y,R,y,LIGNE);y+=18;
+  if(f.solde>0){P.r(392,y-16,R-392,26,CL);P.t(400,y+2,"Reste à payer",{s:11,b:true,c:[160,70,0]});P.t(R-8,y+2,argent(f.solde,c),{s:11,b:true,c:[160,70,0],al:"r"})}
+  else if(f.solde<0){P.t(400,y,"À rembourser",{s:11,b:true,c:[160,70,0]});P.t(R-8,y,argent(-f.solde,c),{s:11,b:true,c:[160,70,0],al:"r"})}
+  else{P.r(392,y-16,R-392,26,[220,242,230]);P.t(400,y+2,f.total>0?"FACTURE ACQUITTÉE":"Aucun montant dû",{s:11,b:true,c:[20,110,65]})}
+  y+=36;
+
+  // Paiements reçus
+  besoin(60);
+  P.t(L,y,"Paiements reçus",{s:11,b:true});y+=12;
+  if(f.paiements.length){
+    tableau([{t:"Date",x:L+8,w:200},{t:"Mode",x:300,al:"r"},{t:"Montant",x:R-8,al:"r"}],
+      f.paiements.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>[date(p.date),p.mode,argent(p.montant,c)]));
+  }else{y+=10;P.t(L,y,"Aucun paiement enregistré à ce jour.",{s:10,c:GRIS});y+=16}
+  y+=20;
+
+  // Mentions
+  if(o.mentions){
+    const l=coupe(o.mentions,R-L,false,9);
+    besoin(l.length*13+30);
+    P.t(L,y,"Modalités et mentions",{s:10,b:true});y+=15;
+    y=paragraphe(L,y,o.mentions,R-L,{s:9,c:GRIS,lh:13});
+  }
+  // Pied de page
+  const n=P.nb();
+  for(let k=0;k<n;k++){P.aller(k);P.l(L,810,R,810,LIGNE);P.t(L,824,o.nom+" - Facture "+num,{s:8,c:GRIS});P.t(R,824,"Page "+(k+1)+" / "+n,{s:8,c:GRIS,al:"r"})}
+  return P.fin();
+}
+
+/* --- Aperçu à l'écran --- */
+function factureHTML(c,i,o,num,dt){
+  const f=factureData(c,i),r=c.reglages,e=esc(i.prenom+" "+i.nom.toUpperCase());
+  const br=t=>esc(t).replace(/\n/g,"<br>");
+  return `<div class="papier"><div class="ph"><div><b>FACTURE</b><br><small>N° ${esc(num)}</small></div><div class="dr"><b>${esc(o.nom||"Organisateur")}</b><br><small>Émise le ${esc(dateLongue(dt))}</small></div></div>
+  <div class="pc"><div><small>ÉMETTEUR</small><br><b>${esc(o.nom||"—")}</b><br>${br(o.adresse)}${o.tel?"<br>Tél. : "+esc(o.tel):""}${o.email?"<br>"+esc(o.email):""}</div>
+  <div><small>FACTURÉ À</small><br><b>${esc(i.parent||"Parent(s) de "+i.prenom+" "+i.nom.toUpperCase())}</b>${i.parent?"<br>Parent de "+e:""}${i.tel?"<br>Tél. : "+esc(i.tel):""}</div></div>
+  <div class="pi"><b>Participant</b> ${e} (${i.age} ans)<br><b>Camp</b> ${esc(r.nom)}${f.dates?"<br><b>Dates</b> du "+esc(dateLongue(f.dates[0]))+(f.dates[1]?" au "+esc(dateLongue(f.dates[1])):""):""}${f.horaires?"<br><b>Horaires</b> "+esc(f.horaires):""}${r.lieu?"<br><b>Lieu</b> "+esc(r.lieu):""}</div>
+  <table><tr><th>Désignation</th><th>Qté</th><th>Prix</th><th>Total</th></tr>${f.lignes.map(l=>`<tr><td>${esc(l.d)}</td><td>${l.q}</td><td>${esc(argent(l.pu,c))}</td><td>${esc(argent(l.q*l.pu,c))}</td></tr>`).join("")}</table>
+  <div class="pt"><span>Total à payer</span><b>${esc(argent(f.total,c))}</b><span>Déjà payé</span><span>${esc(argent(f.paye,c))}</span>
+  ${f.solde>0?`<span class="du">Reste à payer</span><b class="du">${esc(argent(f.solde,c))}</b>`:f.solde<0?`<span class="du">À rembourser</span><b class="du">${esc(argent(-f.solde,c))}</b>`:`<b class="acq">FACTURE ACQUITTÉE</b><span></span>`}</div>
+  ${f.paiements.length?`<p><b>Paiements reçus</b></p><table>${f.paiements.map(p=>`<tr><td>${esc(date(p.date))}</td><td>${esc(p.mode)}</td><td>${esc(argent(p.montant,c))}</td></tr>`).join("")}</table>`:`<p class="g">Aucun paiement enregistré à ce jour.</p>`}
+  ${o.mentions?`<p class="g">${br(o.mentions)}</p>`:""}</div>`;
+}
+
+VUES.factures=m=>{
+  const c=D.camps.find(x=>x.id===D.actif),o=D.organisation;
+  const liste=confirmes().sort((a,b)=>a.nom.localeCompare(b.nom));
+  if(!liste.some(i=>i.id===enfantFacture))enfantFacture="";
+  const i=liste.find(x=>x.id===enfantFacture);
+  const tarif=i?c.reglages.tarifs.find(x=>x.id===i.tarif):null,rem=tarif?Math.max(0,Math.round((tarif.prix-i.prix)*100)/100):0;
+  const dt=i?.dateFacture||today();
+  const prefixe=(o.prefixe||"FA").replace(/[^A-Za-z0-9]/g,"").slice(0,6)||"FA";
+  const an=dt.slice(0,4),numF=i?.numFacture||`${prefixe}-${an}-${String((o.compteurs[an]||0)+1).padStart(3,"0")}`;
+  m.innerHTML=`<div class="card"><h2>🧾 Édition d'une facture</h2><p class="muted">Camp : <b>${esc(libelle(c))}</b> (à changer en haut de page)</p>
+  ${liste.length?`<label>Enfant concerné<select id="enf"><option value="">Choisir un enfant…</option>${liste.map(x=>`<option value="${esc(x.id)}" ${x.id===enfantFacture?"selected":""}>${esc(x.nom.toUpperCase()+" "+x.prenom)} (${x.age} ans)${reste(x)?" · reste "+esc(argent(reste(x),c)):" · payé"}${x.numFacture?" · "+esc(x.numFacture):""}</option>`).join("")}</select></label>`:`<p class="muted">Aucun inscrit confirmé dans ce camp.</p>`}
+  ${i?`<div class="row"><button class="primary" id="pdf">📄 Générer le PDF</button></div>${!o.nom.trim()?`<p class="warn">Renseignez d'abord le nom de l'organisateur ci-dessous.</p>`:""}`:""}</div>
+  ${i&&tarif?`<div class="card"><h2>🏷️ Remise</h2><p class="muted">Tarif de la formule « ${esc(tarif.nom)} » : ${esc(argent(tarif.prix,c))}</p>
+  <label class="check"><input type="checkbox" id="rOn" ${rem>0?"checked":""}><span>Appliquer une remise à cette facture</span></label>
+  <div class="grid" id="rBloc" ${rem>0?"":"hidden"}><label>Type<select id="rType"><option value="m">Montant (${esc(c.reglages.devise)})</option><option value="p" ${i.remisePct?"selected":""}>Pourcentage (%)</option></select></label>
+  <label>Valeur<input id="rVal" type="number" min="0" step="any" value="${i.remisePct||(rem>0?rem:"")}"></label>
+  <label class="full">Motif affiché sur la facture (facultatif)<input id="rMotif" maxlength="80" value="${esc(i.motifRemise||"")}" placeholder="Ex. : remise fratrie"></label></div>
+  ${i.prix>tarif.prix?`<p class="warn">Le montant dû (${esc(argent(i.prix,c))}) dépasse le tarif : l'enregistrement le remet au tarif.</p>`:""}
+  <p id="rRes" class="muted"></p><div class="row"><button class="primary" id="rOk">Enregistrer la remise</button></div>
+  ${i.numFacture?`<p class="muted">La facture ${esc(i.numFacture)} déjà éditée sera mise à jour : régénérez le PDF.</p>`:""}</div>`:""}
+  ${i?`<div class="card"><h2>Aperçu</h2>${factureHTML(c,i,o,numF,dt)}${i.numFacture?"":`<p class="muted">Le numéro est attribué à la première génération du PDF.</p>`}</div>`:""}
+  <details class="card" id="org" ${o.nom.trim()?"":"open"}><summary>🏢 Coordonnées de l'organisateur (sur toutes les factures)</summary><div class="grid" style="margin-top:12px">
+  ${champ("onom","Nom de l'organisateur *",o.nom)}${zone("oadr","Adresse",o.adresse)}${champ("otel","Téléphone",o.tel,"tel")}${champ("omail","E-mail",o.email,"email")}${champ("opref","Préfixe du numéro (ex. FA)",o.prefixe)}${zone("omen","Modalités de paiement, mentions légales (ex. TVA non applicable)",o.mentions)}</div>
+  <div class="row"><button class="primary" id="okO">Enregistrer</button></div></details>`;
+  if($("#enf"))$("#enf").onchange=e=>{enfantFacture=e.target.value;render()};
+  if($("#rOk")){
+    const calcul=()=>{
+      if(!$("#rOn").checked)return {prix:tarif.prix};
+      const v=num($("#rVal").value),pct=$("#rType").value==="p";
+      if(v<0)return {erreur:"La remise ne peut pas être négative."};
+      if(pct&&v>100)return {erreur:"Le pourcentage ne peut pas dépasser 100."};
+      const montant=pct?tarif.prix*v/100:v,prix=Math.round((tarif.prix-montant)*100)/100;
+      if(prix<0)return {erreur:"La remise dépasse le tarif."};
+      return {prix,pct:pct&&v>0?v:0};
+    };
+    const maj=()=>{
+      $("#rBloc").hidden=!$("#rOn").checked;
+      const r=calcul();
+      $("#rRes").textContent=r.erreur||"Montant dû après remise : "+argent(r.prix,c)+" (au lieu de "+argent(tarif.prix,c)+")";
+      $("#rRes").className=r.erreur?"bad":"muted";
+    };
+    ["rOn","rType","rVal","rMotif"].forEach(k=>{$("#"+k).oninput=maj;$("#"+k).onchange=maj});
+    maj();
+    $("#rOk").onclick=()=>{
+      const r=calcul();if(r.erreur)return toast(r.erreur);
+      const ins=D.camps.find(x=>x.id===D.actif).inscrits.find(x=>x.id===i.id);
+      ins.prix=r.prix;
+      if(r.prix<tarif.prix){ins.motifRemise=$("#rMotif").value.trim();if(r.pct)ins.remisePct=r.pct;else delete ins.remisePct}
+      else{delete ins.motifRemise;delete ins.remisePct}
+      save();render();toast(r.prix<tarif.prix?"Remise enregistrée":"Remise retirée");
+    };
+  }
+  $("#okO").onclick=()=>{
+    const v=n=>m.querySelector(`#org [name=${n}]`).value.trim();
+    Object.assign(D.organisation,{nom:v("onom"),adresse:v("oadr"),tel:v("otel"),email:v("omail"),prefixe:v("opref")||"FA",mentions:v("omen")});
+    save();render();toast("Coordonnées enregistrées");
+  };
+  if($("#pdf"))$("#pdf").onclick=()=>{
+    if(!o.nom.trim()){$("#org").open=true;$("#org").scrollIntoView();return toast("Indiquez le nom de l'organisateur")}
+    const ins=D.camps.find(x=>x.id===D.actif).inscrits.find(x=>x.id===i.id);
+    if(!ins.numFacture){
+      o.compteurs[an]=(o.compteurs[an]||0)+1;
+      ins.numFacture=`${prefixe}-${an}-${String(o.compteurs[an]).padStart(3,"0")}`;ins.dateFacture=dt;save();
+    }
+    const pdf=facturePDF(c,ins,o,ins.numFacture,ins.dateFacture);
+    telecharger(`Facture-${sansAccent(ins.numFacture)}-${sansAccent(ins.nom)}-${sansAccent(ins.prenom)}.pdf`,pdf,"application/pdf");
+    render();
+  };
+};
+function nettoyerOrg(s){
+  const t=(v,n=400)=>String(v??"").slice(0,n),o={...ORG(),...(s||{})};
+  const compteurs={};Object.entries(o.compteurs||{}).forEach(([k,v])=>{if(/^\d{4}$/.test(k))compteurs[k]=Math.max(0,Math.round(num(v)))});
+  return {nom:t(o.nom,120),adresse:t(o.adresse),tel:t(o.tel,40),email:t(o.email,120),prefixe:t(o.prefixe,6)||"FA",mentions:t(o.mentions,1000),compteurs};
+}
+
+/* ===== SEMAINES, FORMULES ET GRILLE DE PRIX ===== */
+const courte=s=>date(s,{day:"numeric",month:"short"});
+const periodesTriees=r=>[...(r.periodes||[])].sort((a,b)=>(a.debut||"9999").localeCompare(b.debut||"9999"));
+const nbJours=(a,b)=>a&&b&&b>=a?Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5)+1:0;
+const decaler=(s,n)=>{if(!s)return "";const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const horaireFormule=f=>f&&f.debut&&f.fin?f.debut+" - "+f.fin+(f.repas?", déjeuner inclus":""):"";
+// Dates couvertes par un tarif de la grille (null = tout le camp)
+function datesTarif(r,t){
+  if(!t||!t.auto)return null;
+  const ps=periodesTriees(r),k=ps.findIndex(p=>p.id===t.periode),p=ps[k];
+  if(!p||!p.debut||!p.fin)return null;
+  if(t.duree===2){const s=ps[k+1];return [p.debut,(s&&s.fin)||p.fin]}
+  return [p.debut,p.fin];
+}
+const attenduLe=(r,i,j)=>{const d=datesTarif(r,r.tarifs.find(t=>t.id===i.tarif));return !d||(j>=d[0]&&j<=d[1])};
+function genererTarifs(r,libres,inscrits){
+  const auto=[];
+  r.periodes.forEach(p=>r.formules.forEach(f=>[[1,"s1"],[2,"s2"]].forEach(([d,c])=>{
+    const v=p.prix&&p.prix[f.id]?p.prix[f.id][c]:null;
+    if(v==null)return;
+    auto.push({id:`g|${p.id}|${f.id}|${d}`,nom:`${f.nom} - ${p.nom} - ${d===1?"1 semaine":"2 semaines"}`,prix:v,auto:true,periode:p.id,formule:f.id,duree:d});
+  })));
+  const ids=new Set([...auto,...libres].map(t=>t.id));
+  // un tarif de la grille retiré mais déjà utilisé par une inscription est conservé
+  const gardes=(r.tarifs||[]).filter(t=>t.auto&&!ids.has(t.id)&&inscrits.some(i=>i.tarif===t.id)).map(t=>({id:t.id,nom:t.nom+" (ancien)",prix:t.prix}));
+  return [...libres,...gardes,...auto];
+}
+function optionsTarifs(r,sel){
+  const o=(t,nom)=>`<option value="${esc(t.id)}" ${t.id===sel?"selected":""}>${esc(nom||t.nom)} (${money(t.prix)})</option>`;
+  const auto=r.tarifs.filter(t=>t.auto),libres=r.tarifs.filter(t=>!t.auto);
+  if(!auto.length)return libres.map(t=>o(t)).join("");
+  const groupes=periodesTriees(r).map(p=>{
+    const l=auto.filter(t=>t.periode===p.id);
+    if(!l.length)return "";
+    const f=t=>r.formules.find(x=>x.id===t.formule);
+    return `<optgroup label="${esc(p.nom+(p.debut?" ("+courte(p.debut)+" au "+courte(p.fin)+")":""))}">${l.map(t=>o(t,(f(t)?f(t).nom:"Formule")+" · "+(t.duree===1?"1 semaine":"forfait 2 semaines"))).join("")}</optgroup>`;
+  }).join("");
+  return groupes+(libres.length?`<optgroup label="Autres tarifs">${libres.map(t=>o(t)).join("")}</optgroup>`:"");
+}
+function infoTarif(r,t){
+  if(!t)return "";
+  const d=datesTarif(r,t),f=t.auto?r.formules.find(x=>x.id===t.formule):null,h=horaireFormule(f);
+  return [d?"Du "+date(d[0])+" au "+date(d[1]):"",h].filter(Boolean).join(" · ");
+}
+function lignesTarifs(r){
+  const l=[],m=n=>brut(n)+" "+r.devise;
+  periodesTriees(r).forEach(p=>{
+    const offres=r.formules.map(f=>{
+      const a=r.tarifs.find(t=>t.id===`g|${p.id}|${f.id}|1`),b=r.tarifs.find(t=>t.id===`g|${p.id}|${f.id}|2`);
+      if(!a&&!b)return "";
+      return f.nom+" : "+(a?m(a.prix)+" (1 sem.)":"")+(a&&b?" / ":"")+(b?m(b.prix)+" (2 sem.)":"");
+    }).filter(Boolean);
+    if(offres.length)l.push(p.nom+(p.debut?" ("+courte(p.debut)+" au "+courte(p.fin)+")":"")+" - "+offres.join(" ; "));
+  });
+  r.tarifs.filter(t=>!t.auto).forEach(t=>l.push(t.nom+" : "+m(t.prix)));
+  return l;
+}
+function horairesFormules(r){return r.formules.filter(f=>f.debut&&f.fin).map(f=>f.nom+" "+horaireFormule(f))}
+
+/* ===== IMPORT / EXPORT ===== */
+function nettoyerCamp(s,k){
+  if(!s||!s.reglages||!Array.isArray(s.inscrits)||!Array.isArray(s.reglages.tarifs))throw 0;
+  const r={...REGLAGES(),...s.reglages};
+  ["capacite","ageMin","ageMax"].forEach(k=>r[k]=num(r[k]));
+  ["nom","debut","fin","limite","devise"].forEach(k=>r[k]=String(r[k]??""));
+  r.tarifs=r.tarifs.map(t=>({id:String(t.id),nom:String(t.nom),prix:num(t.prix),...(t.auto?{auto:true,periode:String(t.periode),formule:String(t.formule),duree:t.duree===2?2:1}:{})}));
+  r.formules=(Array.isArray(r.formules)?r.formules:[]).map(f=>({id:String(f.id),nom:String(f.nom??"").slice(0,60),debut:String(f.debut??""),fin:String(f.fin??""),repas:!!f.repas}));
+  r.periodes=(Array.isArray(r.periodes)?r.periodes:[]).map(p=>({id:String(p.id),nom:String(p.nom??"").slice(0,60),debut:String(p.debut??""),fin:String(p.fin??""),prix:Object.fromEntries(Object.entries(p.prix||{}).map(([k,v])=>[k,{s1:v&&v.s1!=null?num(v.s1):null,s2:v&&v.s2!=null?num(v.s2):null}]))}));
+  const inscrits=s.inscrits.map(i=>({...i,id:String(i.id),nom:String(i.nom??""),prenom:String(i.prenom??""),age:num(i.age),prix:num(i.prix),date:String(i.date??today()),numFacture:i.numFacture?String(i.numFacture):undefined,motifRemise:i.motifRemise?String(i.motifRemise).slice(0,80):undefined,remisePct:i.remisePct?Math.min(100,Math.max(0,num(i.remisePct))):undefined,dateFacture:i.dateFacture?String(i.dateFacture):undefined,statut:STATUTS[i.statut]?i.statut:"confirme",paiements:(i.paiements||[]).map(p=>({montant:num(p.montant),date:String(p.date),mode:String(p.mode)}))}));
+  return {id:String(s.id||"c"+(k+1)),reglages:r,programme:s.programme||{},inscrits,presences:s.presences||{}};
+}
+function nettoyer(s){
+  if(!s||(!s.reglages&&!s.camps?.length))throw 0;
+  const camps=(s.camps||[s]).map(nettoyerCamp);
+  return preparer({camps,actif:String(s.actif),terrain:nettoyerSchema(s.terrain),seances:(s.seances||[]).map(x=>({nom:String(x.nom),...nettoyerSchema(x)})),organisation:nettoyerOrg(s.organisation)});
+}
+function telecharger(nom,contenu,type){
+  if(window.ApkBuilder&&typeof ApkBuilder.enregistrer==="function"){
+    const fr=new FileReader();
+    fr.onload=()=>{let dossier="";try{dossier=ApkBuilder.enregistrer(nom,String(fr.result).split(",")[1]||"",type.split(";")[0])}catch(e){}toast(dossier?"Enregistré dans "+dossier+" : "+nom:"Enregistrement impossible")};
+    fr.readAsDataURL(contenu instanceof Blob?contenu:new Blob([contenu],{type}));
+    return;
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([contenu],{type}));a.download=nom;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function exportCSV(){
+  const q=v=>{let s=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const lignes=[["Camp","Nom","Prénom","Âge","Statut","Formule","Dû","Payé","Reste","Devise","Date d'inscription","Responsable","Téléphone","À signaler"],...campsTries().flatMap(c=>c.inscrits.map(i=>[libelle(c),i.nom,i.prenom,i.age,STATUTS[i.statut][0],c.reglages.tarifs.find(t=>t.id===i.tarif)?.nom||"",i.prix,paye(i),reste(i),c.reglages.devise,i.date,i.parent,i.tel,i.notes]))];
+  telecharger("inscriptions-"+today()+".csv","﻿"+lignes.map(l=>l.map(q).join(";")).join("\r\n"),"text/csv;charset=utf-8");
+}
+function exemple(){
+  const a=new Date().getFullYear()+1,tarifs=()=>[{id:"t1",nom:"Semaine complète",prix:100},{id:"t2",nom:"Demi-journées",prix:60}];
+  const camp=(nom,debut,fin,limite,noms)=>{
+    const c=nouveauCamp({...REGLAGES(),nom,lieu:"Stade municipal",debut,fin,limite,repas:"Déjeuner et goûter inclus",tarifs:tarifs()});
+    c.inscrits=noms.map(([nom,prenom,age],k)=>{const d=new Date();d.setDate(d.getDate()-k*11);const t=c.reglages.tarifs[k%3?0:1];return {id:uid(),nom,prenom,age,parent:"M. ou Mme "+nom,tel:"06 00 00 00 "+String(10+k),tarif:t.id,prix:t.prix,date:iso(d),statut:"confirme",notes:k===1?"Allergie aux arachides":"",paiements:k===4?[]:[{montant:k%2?t.prix:t.prix/2,date:iso(d),mode:"Espèces"}]}});
+    return c;
+  };
+  D.camps=[camp("Camp A (exemple)",a+"-08-02",a+"-08-06",a+"-07-20",[["Diallo","Amadou",8],["Martin","Léa",10],["Mushi","Baraka",11],["Sow","Fatou",9],["Bernard","Hugo",13],["Juma","Neema",7],["Ba","Moussa",14],["Petit","Inès",12]]),
+    camp("Camp B (exemple)",a+"-10-18",a+"-10-22",a+"-10-05",[["Kimaro","Joseph",10],["Ndiaye","Awa",12],["Roux","Noé",9]])];
+  if(!D.organisation.nom)Object.assign(D.organisation,{nom:"Académie de football (exemple)",adresse:"12 rue du Stade\n00000 Ville",tel:"01 23 45 67 89",email:"contact@exemple.fr",mentions:"Paiement par espèces, virement ou mobile money.\nTVA non applicable."});
+  D.actif=D.camps[0].id;save();render();toast("Exemple chargé : 2 camps");
+}
+
+render();
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
