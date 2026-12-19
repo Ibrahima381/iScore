@@ -107,7 +107,7 @@ const KEY="scorecamp-v1";
 const MATCH=()=>({id:uid(),date:today(),phase:"avant",periode:1,run:false,t0:0,acc:0,pause0:0,sifflet:0,prol:false,inverse:false,ev:[]});
 const DEFAUT=()=>({
   r:{theme:"dark",eqA:"Équipe A",eqB:"Équipe B",coulA:"#1c6fc4",coulB:"#bd3535",jA:"",jB:"",compet:"",lieu:"",
-     nbPer:2,duree:25,pause:10,prol:false,dureeProl:5,tab:true,excl:2,horloge:"decompte",
+     nbPer:2,duree:25,pause:10,prol:false,dureeProl:5,tab:true,nbTab:5,tabAnticipe:true,excl:2,horloge:"decompte",
      son:true,voix:true,vibre:true,veille:true,anim:true,inverser:true,orientation:"auto",fbUrl:"",fbKey:"",siteUrl:"",directNoms:false},
   m:null,histo:[],direct:null
 });
@@ -180,7 +180,7 @@ const joueursDe=k=>(k==="A"?D.r.jA:D.r.jB).split(",").map(s=>s.trim()).filter(Bo
 function ajouter(e){const m=D.m;D.m.ev.push({id:uid(),per:m.periode,min:m.phase==="tab"?"TAB":m.phase==="jeu"?minute():"",...e});save();return D.m.ev.at(-1)}
 function annuler(){
   const e=D.m.ev.at(-1);if(!e)return;
-  ask(`Annuler : ${decrire(e)} ?`,()=>{D.m.ev=D.m.ev.filter(x=>x!==e);save();render()},"Garder");
+  ask(`Annuler : ${decrire(e)} ?`,()=>{D.m.ev=D.m.ev.filter(x=>x!==e);if(D.m.phase==="fini"&&e.type==="tab")D.m.phase="tab";save();veille();render()},"Garder");
 }
 const ICONES={but:"⚽",jaune:"🟨",rouge:"🟥",excl:"⏱️",chg:"🔁",tab:"🎯",info:"📣"};
 function decrire(e,m=D.m){
@@ -266,7 +266,27 @@ function sanction(k){
     });
   });
 }
-function tir(k,ok){ajouter({type:"tab",eq:k,ok});vibrer(ok?150:40);if(ok)flash(k,nomEq(k));render()}
+/* Tirs au but : série de départ (nbTab par équipe), puis un tir chacun tant que personne ne prend l'avantage.
+   Fini quand les deux équipes ont tiré autant de fois (au moins nbTab) avec un score différent,
+   ou plus tôt si le résultat est acquis (réglage). L'ordre de départ est libre, puis on alterne. */
+function etatTab(m){
+  const N=Math.max(1,(D.r.nbTab|0)||5),a=tirs(m,"A").length,b=tirs(m,"B").length,sa=marquesTab(m,"A"),sb=marquesTab(m,"B");
+  const fini=(a===b&&a>=N&&sa!==sb)||(D.r.tabAnticipe&&a<=N&&b<=N&&(sa>sb+(N-b)||sb>sa+(N-a)));
+  return{N,a,b,sa,sb,fini,subite:!fini&&a>=N&&b>=N};
+}
+const peutTirer=(m,k)=>{const e=etatTab(m);return !e.fini&&(k==="A"?e.a<=e.b:e.b<=e.a)};
+const texteTab=m=>{const e=etatTab(m);return e.fini?"":`${e.subite?"Mort subite":`Série de ${e.N} tirs`} · tir n°${Math.min(e.a,e.b)+1}`};
+/* « 🏆 Équipe » avec le score des tirs au but quand ils ont décidé du match */
+const palmares=(m,g,nom)=>"🏆 "+nom+(buts(m,"A")===buts(m,"B")&&(tirs(m,"A").length||tirs(m,"B").length)?` (TAB ${marquesTab(m,g)}-${marquesTab(m,g==="A"?"B":"A")})`:"");
+function tir(k,ok){
+  if(!peutTirer(D.m,k))return toast(etatTab(D.m).fini?"Les tirs au but sont terminés":"C'est à l'autre équipe de tirer");
+  ajouter({type:"tab",eq:k,ok});vibrer(ok?150:40);if(ok)flash(k,nomEq(k));
+  if(etatTab(D.m).fini){
+    const g=vainqueur(D.m),nom=nomEq(g),txt=`${nom} gagne aux tirs au but (${marquesTab(D.m,g)}-${marquesTab(D.m,g==="A"?"B":"A")})`;
+    terminer();toast("🏆 "+txt);vibrer([200,100,200,100,400]);setTimeout(()=>dire(txt),D.r.anim?2300:0);return;
+  }
+  render();
+}
 
 /* ============ VUES ============ */
 const VUES={};
@@ -276,7 +296,7 @@ function equipe(k){
   const cartons=["jaune","rouge"].map(t=>{const n=m.ev.filter(e=>e.type===t&&e.eq===k).length;return n?ICONES[t]+n:""}).join(" ");
   const serie=tirs(m,k).map(e=>e.ok?"🟢":"🔴").join("");
   const actions=m.phase==="tab"
-    ?`<div class="petits hors"><button data-tir="${k}|1" ${bloque?"disabled":""}>✅ Marqué</button><button data-tir="${k}|0" ${bloque?"disabled":""}>❌ Manqué</button></div>`
+    ?`<div class="petits hors"><button data-tir="${k}|1" ${bloque||!peutTirer(m,k)?"disabled":""}>✅ Marqué</button><button data-tir="${k}|0" ${bloque||!peutTirer(m,k)?"disabled":""}>❌ Manqué</button></div>`
     :`<button class="but hors" data-but="${k}" ${jouable?"":"disabled"}>+ BUT</button><div class="petits hors"><button data-sanction="${k}" ${bloque||m.phase==="avant"||m.phase==="fini"?"disabled":""}>🟨🟥 🔁</button></div>`;
   return `<div class="equipe ${(k==="A")!==m.inverse?"a":"b"}" style="${style(c)}"><div class="nom">${esc(nomEq(k))}</div>
   <div class="score" id="score${k}">${buts(m,k)}</div><div class="tab">${serie?`TAB ${marquesTab(m,k)} ${serie}`:""}</div>
@@ -295,7 +315,7 @@ VUES.match=el=>{
   else principal=`<button class="primary" data-a="image">🖼️ Image du résultat</button><button data-a="nouveau">➕ Nouveau match</button>`;
   el.className="match";
   el.innerHTML=`${r.compet||r.lieu?`<div class="muted hors" style="text-align:center;margin-bottom:8px">${esc([r.compet,r.lieu].filter(Boolean).join(" · "))}</div>`:""}
-  <div class="tableau"><div class="horloge"><div class="periode">${titres[m.phase]}</div><div class="temps" id="temps"></div><div class="sup" id="sup">${m.phase==="fini"?g?"🏆 "+esc(nomEq(g)):"Match nul":""}</div>
+  <div class="tableau"><div class="horloge"><div class="periode">${titres[m.phase]}</div><div class="temps" id="temps"></div><div class="sup" id="sup">${m.phase==="fini"?g?esc(palmares(m,g,nomEq(g))):"Match nul":""}</div>
   <div class="row center hors">${principal}</div></div>${equipe("A")}${equipe("B")}</div>
   <div class="card hors" style="margin-top:12px"><div class="row center" style="margin:0"><button data-a="direct">${D.direct?.actif?'<span class="pastille"></span>En direct':"📡 Direct"}</button><button data-a="plein">⛶ Plein écran</button><button data-a="annuler" ${m.ev.length&&!bloque?"":"disabled"}>↶ Annuler</button><button data-a="verrou">${bloque?"🔒 Verrouillé":"🔓 Verrouiller"}</button><button data-a="cotes">⇄ Côtés</button>${m.phase!=="fini"&&(m.phase!=="avant"||m.ev.length)?`<button data-a="nouveau">➕ Nouveau</button>`:""}</div></div>
   <div class="barre">${m.phase==="jeu"||m.phase==="avant"||m.phase==="mitemps"?`<button class="primary" data-a="jouer" ${bloque?"disabled":""}>${m.phase==="jeu"&&m.run?"⏸":"▶"}</button>`:""}${m.phase==="jeu"&&!bloque?`<button data-but="${m.inverse?"B":"A"}">⚽ ◀</button><button data-but="${m.inverse?"A":"B"}">▶ ⚽</button>`:""}<button data-a="verrou">${bloque?"🔒":"🔓"}</button><button data-a="quitter">✕ Quitter</button></div>`;
@@ -313,7 +333,7 @@ function majHorloge(){
   const m=D.m,r=D.r,dec=r.horloge==="decompte",d=dureeDe(m.periode),s=$("#sup");
   if(m.phase==="avant"){z.textContent=mmss(dec?d:0);return}
   if(m.phase==="mitemps"){const reste=r.pause*60000-(Date.now()-m.pause0);z.textContent=mmss(reste+999);s.textContent=reste<=0?"Reprise !":"";return}
-  if(m.phase!=="jeu"){z.textContent=m.phase==="tab"?"🎯":"FIN";return}
+  if(m.phase!=="jeu"){z.textContent=m.phase==="tab"?"🎯":"FIN";if(m.phase==="tab"&&s)s.textContent=texteTab(m);return}
   const t=ecoule(),fini=t>=d;
   z.textContent=dec?mmss(fini?0:d-t+999):mmss(avantPer(m.periode)+Math.min(t,d));
   s.textContent=fini?`+${mmss(t-d)} temps additionnel`:m.run?"":"Jeu arrêté";
@@ -432,7 +452,7 @@ function imageMatch(m){
   dessiner(m).toBlob(blob=>{
     if(!blob)return toast("Image impossible sur cet appareil");
     const url=URL.createObjectURL(blob),f=new File([blob],"score-"+m.date+".png",{type:"image/png"}),partage=navigator.canShare?.({files:[f]});
-    ouvrir(`<img src="${url}" alt="Résultat du match"><div class="row">${partage?`<button class="primary" id="envoyer">📤 Partager</button>`:""}<button id="dl">⬇️ Télécharger</button><button id="non">Fermer</button></div>`);
+    ouvrir(`<img src="${url}" alt="Résultat du match"><p class="muted">Si « Télécharger » ne réagit pas : appui long sur l'image, ou capture d'écran.</p><div class="row">${partage?`<button class="primary" id="envoyer">📤 Partager</button>`:""}<button id="dl">⬇️ Télécharger</button><button id="non">Fermer</button></div>`);
     if($("#envoyer"))$("#envoyer").onclick=()=>navigator.share({files:[f]}).catch(()=>{});
     $("#dl").onclick=()=>telecharger(f.name,blob,"image/png");$("#non").onclick=fermer;
   },"image/png");
@@ -445,28 +465,44 @@ VUES.reglages=el=>{
   const co=(k,t)=>`<label class="check"><input type="checkbox" data-k="${k}" ${r[k]?"checked":""}>${t}</label>`;
   const sel=(k,t,o)=>`<label>${t}<select data-k="${k}">${o.map(([v,n])=>`<option value="${v}" ${String(r[k])===v?"selected":""}>${n}</option>`).join("")}</select></label>`;
   el.innerHTML=`${["A","B"].map((k,i)=>`<div class="card"><h2>Équipe ${i+1}</h2><div class="grid">${ch("eq"+k,"Nom","text",'maxlength="30"')}${ch("coul"+k,"Couleur","color")}<label class="full">Joueurs (séparés par des virgules, facultatif)<textarea data-k="j${k}">${esc(r["j"+k])}</textarea></label></div></div>`).join("")}
-  <div class="card"><h2>Durées</h2><div class="grid">${sel("nbPer","Format",[["2","2 mi-temps"],["1","1 seule période"],["3","3 périodes"],["4","4 quart-temps"]])}${ch("duree","Minutes par période","number",'min="1" max="120"')}${ch("pause","Pause (minutes)","number",'min="0" max="60"')}${ch("excl","Exclusion temporaire (min, 0 = non)","number",'min="0" max="30"')}${sel("horloge","Horloge",[["decompte","Décompte"],["montant","Temps qui monte"]])}${ch("dureeProl","Minutes par prolongation","number",'min="1" max="60"')}</div>${co("prol","Prolongation en cas d'égalité")}${co("tab","Tirs au but en cas d'égalité")}${co("inverser","Changer de côté à la mi-temps")}</div>
+  <div class="card"><h2>Durées</h2><div class="grid">${sel("nbPer","Format",[["2","2 mi-temps"],["1","1 seule période"],["3","3 périodes"],["4","4 quart-temps"]])}${ch("duree","Minutes par période","number",'min="1" max="120"')}${ch("pause","Pause (minutes)","number",'min="0" max="60"')}${ch("excl","Exclusion temporaire (min, 0 = non)","number",'min="0" max="30"')}${sel("horloge","Horloge",[["decompte","Décompte"],["montant","Temps qui monte"]])}${ch("dureeProl","Minutes par prolongation","number",'min="1" max="60"')}${ch("nbTab","Tirs au but par équipe (série de départ)","number",'min="1" max="20"')}</div>${co("prol","Prolongation en cas d'égalité")}${co("tab","Tirs au but en cas d'égalité")}${co("tabAnticipe","Arrêter les tirs dès que le résultat est acquis")}${co("inverser","Changer de côté à la mi-temps")}</div>
   <div class="card"><h2>Informations</h2><div class="grid">${ch("compet","Compétition")}${ch("lieu","Terrain")}</div></div>
   <div class="card"><h2>Affichage et sons</h2><div class="grid">${sel("theme","Thème",[["dark","Foncé (CampFoot)"],["light","Clair"],["auto","Automatique"]])}${sel("orientation","Plein écran",[["auto","Suit le téléphone"],["landscape","Paysage"],["portrait","Portrait"]])}</div>${co("son","Coups de sifflet")}${co("voix","Annonces vocales")}${co("vibre","Vibrations")}${co("anim","Animation « BUT ! »")}${co("veille","Garder l'écran allumé")}<div class="row"><button id="test" class="small">🔊 Tester le sifflet</button></div></div>
   <div class="card"><h2>📡 Score en direct (Firebase)</h2><div class="grid">${ch("fbUrl","Adresse de la base","url",'placeholder="https://xxx.firebaseio.com" class="full"')}${ch("fbKey","Clé API Web","text",'autocomplete="off"')}${ch("siteUrl","Adresse en ligne de ScoreCamp (pour le lien des spectateurs)","url",'placeholder="https://mon-site.web.app/" class="full"')}</div>${co("directNoms","Montrer les noms des joueurs aux spectateurs")}
   <details style="margin-top:8px"><summary>Comment configurer (une seule fois)</summary><ol class="muted"><li>console.firebase.google.com : créez un projet (ou reprenez-en un).</li><li>Authentication → Méthode de connexion → activez « Anonyme ».</li><li>Realtime Database → Créer, puis onglet « Règles » : collez les règles ci-dessous et publiez.</li><li>Copiez l'adresse de la base ici.</li><li>Paramètres du projet → copiez la « Clé API Web » ici.</li><li>Hébergez ScoreCamp en ligne (ex. Firebase Hosting, GitHub Pages, Netlify) et collez ici son adresse https : c'est la page que les spectateurs ouvriront. Indispensable si vous utilisez l'APK.</li></ol><button class="small" id="regles">📋 Copier les règles</button></details></div>
-  <div class="card"><h2>Sauvegarde</h2><p class="muted">Les données restent sur cet appareil.</p><div class="row"><button id="exp">⬇️ Sauvegarder</button><label class="btn" style="color:var(--text)">⬆️ Restaurer<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="danger" id="raz">Tout effacer</button></div></div>`;
+  <div class="card"><h2>Sauvegarde</h2><p class="muted">Les données restent sur cet appareil.</p><div class="row"><button id="exp">⬇️ Sauvegarder</button><label class="btn" style="color:var(--text)">⬆️ Restaurer<input type="file" id="imp" accept=".json,application/json,text/plain,*/*" hidden></label><button id="coller">📋 Coller</button><button class="danger" id="raz">Tout effacer</button></div></div>`;
   el.querySelectorAll("[data-k]").forEach(x=>x.onchange=()=>{
     const k=x.dataset.k;
     if(x.type==="checkbox")r[k]=x.checked;
-    else if(["nbPer","duree","pause","excl","dureeProl"].includes(k)){
+    else if(["nbPer","duree","pause","excl","dureeProl","nbTab"].includes(k)){
       if(k==="nbPer"&&D.m.phase!=="avant"){x.value=r[k];return toast("Format modifiable avant le coup d'envoi")}
-      r[k]=Math.min(120,Math.max(k==="pause"||k==="excl"?0:1,Math.round(+x.value||0)));x.value=r[k];
+      r[k]=Math.min(k==="nbTab"?20:120,Math.max(k==="pause"||k==="excl"?0:1,Math.round(+x.value||0)));x.value=r[k];
     }else r[k]=x.value.trim()||(k==="eqA"?"Équipe A":k==="eqB"?"Équipe B":"");
     save();if(k==="theme")theme();veille();
   });
   $("#test").onclick=()=>sifflet(3);
   $("#regles").onclick=()=>navigator.clipboard.writeText(REGLES).then(()=>toast("Règles copiées"),()=>ouvrir(`<textarea rows="14" readonly>${esc(REGLES)}</textarea><div class="row"><button onclick="fermer()">Fermer</button></div>`));
-  $("#exp").onclick=()=>telecharger("scorecamp-"+today()+".json",JSON.stringify({...D,direct:null}),"application/json");
+  /* sauvegarde : fichier + copie du texte (le téléchargement de fichier ne marche pas dans toutes les APK) */
+  $("#exp").onclick=()=>{
+    const nom="scorecamp-"+today()+".json",txt=JSON.stringify({...D,direct:null});
+    ouvrir(`<h2>⬇️ Sauvegarde</h2><p class="muted">Copiez le texte et collez-le dans une note ou un message à vous-même (ou téléchargez le fichier).</p><textarea id="sv" rows="6" readonly>${esc(txt)}</textarea><div class="row"><button class="primary" id="svc">📋 Copier</button><button id="svd">⬇️ Fichier</button>${navigator.share?'<button id="svp">📤 Partager</button>':""}<button id="non">Fermer</button></div>`);
+    $("#non").onclick=fermer;
+    $("#svc").onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast("Sauvegarde copiée"),()=>{$("#sv").select();toast("Texte sélectionné : copiez-le")});
+    $("#svd").onclick=()=>{try{telecharger(nom,txt,"application/json");toast("Téléchargement lancé")}catch(x){toast("Téléchargement impossible : utilisez Copier")}};
+    if($("#svp"))$("#svp").onclick=()=>navigator.share({title:nom,text:txt}).catch(()=>{});
+  };
+  const restaurer=texte=>{
+    try{const s=nettoyer(JSON.parse(texte));ask(`Remplacer les données par cette sauvegarde (${s.histo.length} matchs archivés) ?`,()=>{D={...s,direct:D.direct};save();theme();render();toast("Données restaurées")})}
+    catch(x){toast("Sauvegarde non valide")}
+  };
   $("#imp").onchange=async e=>{
-    try{const s=nettoyer(JSON.parse(await e.target.files[0].text()));ask(`Remplacer les données par cette sauvegarde (${s.histo.length} matchs archivés) ?`,()=>{D={...s,direct:D.direct};save();theme();render();toast("Données restaurées")})}
-    catch(x){toast("Fichier non valide")}
-    e.target.value="";
+    const f=e.target.files[0];e.target.value="";if(!f)return;
+    try{restaurer(await f.text())}catch(x){toast("Fichier illisible")}
+  };
+  $("#coller").onclick=()=>{
+    ouvrir(`<h2>⬆️ Restaurer depuis le texte</h2><p class="muted">Collez ici le texte copié avec « Sauvegarder ».</p><textarea id="rt" rows="6" placeholder="Collez la sauvegarde ici"></textarea><div class="row"><button class="primary" id="rok">Restaurer</button><button id="non">Annuler</button></div>`);
+    $("#non").onclick=fermer;
+    $("#rok").onclick=()=>{const t=$("#rt").value.trim();if(!t)return toast("Rien à restaurer");fermer();restaurer(t)};
   };
   $("#raz").onclick=()=>ask("Effacer le match en cours, l'historique et les réglages ?",async()=>{if(D.direct?.actif&&!await arreterDirect())return;D=DEFAUT();D.m=MATCH();save();theme();render()});
 };
@@ -616,7 +652,7 @@ function spectateur(){
       sup.textContent=t>=d?`+${mmss(t-d)} temps additionnel`:E.run?"":"Jeu arrêté";
     }else if(E.phase==="mitemps")z.textContent=mmss(E.pause*60000-(Date.now()-E.pause0)+999);
     else if(E.phase==="avant")z.textContent=mmss(dec?d:0);
-    else{z.textContent=E.phase==="tab"?"🎯":"FIN";const g=vainqueur(E);sup.textContent=E.phase==="fini"?g?"🏆 "+E["eq"+g]:"Match nul":""}
+    else{z.textContent=E.phase==="tab"?"🎯":"FIN";const g=vainqueur(E);sup.textContent=E.phase==="fini"?g?palmares(E,g,E["eq"+g]):"Match nul":""}
     const vieux=["jeu","mitemps","tab"].includes(E.phase)&&Date.now()-recu>60000;
     $("#etatLien").textContent=coupe?"⚠️ Connexion perdue, reconnexion…":vieux?`⚠️ Pas de nouvelles depuis ${Math.round((Date.now()-recu)/60000)} min`:"🔴 En direct";
   }

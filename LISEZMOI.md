@@ -9,6 +9,14 @@ l'adresse sur le téléphone puis « Ajouter à l'écran d'accueil ».
 - « Verrouiller » évite les appuis involontaires (téléphone dans la poche).
 - En plein écran, la barre du bas permet de marquer, arrêter le jeu ou quitter.
 
+## Tirs au but
+Réglages > Durées : nombre de tirs par équipe (série de départ). Si l'égalité demeure,
+chaque équipe tire encore une fois, et ainsi de suite, jusqu'à ce qu'une équipe marque
+et que l'autre manque. Une équipe ne peut tirer qu'à son tour. Le match se termine
+tout seul et affiche le vainqueur avec le score des tirs au but.
+L'option « Arrêter les tirs dès que le résultat est acquis » peut être décochée.
+« Annuler » rouvre la séance si le dernier tir était une erreur.
+
 ## Score en direct
 Réglages > « Score en direct » : suivez les étapes (projet Firebase, connexion
 anonyme, Realtime Database, règles, adresse en ligne de ScoreCamp). Puis Match > « 📡 Direct » et envoyez le lien.
