@@ -1,4 +1,4 @@
-# ScoreCamp
+# iScore
 
 ## Mettre en ligne
 Déposez tous les fichiers dans un dossier séparé d'un hébergement HTTPS, ouvrez
@@ -19,8 +19,8 @@ L'option « Arrêter les tirs dès que le résultat est acquis » peut être dé
 
 ## Score en direct
 Réglages > « Score en direct » : suivez les étapes (projet Firebase, connexion
-anonyme, Realtime Database, règles, adresse en ligne de ScoreCamp). Puis Match > « 📡 Direct » et envoyez le lien.
-Le lien pointe vers la page ScoreCamp hébergée en ligne (jamais vers l'APK).
+anonyme, Realtime Database, règles, adresse en ligne de iScore). Puis Match > « 📡 Direct » et envoyez le lien.
+Le lien pointe vers la page iScore hébergée en ligne (jamais vers l'APK).
 Toute personne qui a le lien peut regarder ; seul votre téléphone peut écrire.
 « Arrêter le direct » efface les données en ligne.
 

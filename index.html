@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e141c">
-<title>ScoreCamp</title>
+<title>iScore</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -95,7 +95,7 @@ body.plein .barre{display:flex;gap:6px;justify-content:center;padding:6px 0 env(
 </style>
 </head>
 <body>
-<header><h1>⚽ ScoreCamp</h1><button class="small" id="btnTheme" aria-label="Changer de thème">🌓</button></header>
+<header><h1>⚽ iScore</h1><button class="small" id="btnTheme" aria-label="Changer de thème">🌓</button></header>
 <main id="main"></main>
 <nav id="nav"></nav>
 <dialog id="dlg"></dialog>
@@ -439,7 +439,7 @@ function dessiner(m){
   const texte=(t,x,y,taille,coul="#e8eef6",max=W-100,align="center",gras="bold")=>{g.font=`${gras} ${taille}px Roboto,system-ui,sans-serif`;g.fillStyle=coul;g.textAlign=align;g.fillText(t,x,y,max)};
   const boite=(x,y,w,h,f)=>{g.beginPath();g.roundRect(x,y,w,h,28);g.fillStyle=f;g.fill()};
   g.fillStyle="#0e141c";g.fillRect(0,0,W,H);
-  texte("⚽ ScoreCamp",W/2,90,40,"#58a9f4");
+  texte("⚽ iScore",W/2,90,40,"#58a9f4");
   texte([m.compet,m.lieu,dateFr(m.date)].filter(Boolean).join(" · "),W/2,150,32,"#a0aec0",W-100,"center","normal");
   ["A","B"].forEach((k,i)=>{const x=i?560:50;boite(x,200,470,390,"#19212c");g.fillStyle=couleur(m["coul"+k]);g.fillRect(x+30,200,410,14);
     texte(m["eq"+k],x+235,290,56,"#e8eef6",430);texte(String(buts(m,k)),x+235,530,220)});
@@ -468,8 +468,8 @@ VUES.reglages=el=>{
   <div class="card"><h2>Durées</h2><div class="grid">${sel("nbPer","Format",[["2","2 mi-temps"],["1","1 seule période"],["3","3 périodes"],["4","4 quart-temps"]])}${ch("duree","Minutes par période","number",'min="1" max="120"')}${ch("pause","Pause (minutes)","number",'min="0" max="60"')}${ch("excl","Exclusion temporaire (min, 0 = non)","number",'min="0" max="30"')}${sel("horloge","Horloge",[["decompte","Décompte"],["montant","Temps qui monte"]])}${ch("dureeProl","Minutes par prolongation","number",'min="1" max="60"')}${ch("nbTab","Tirs au but par équipe (série de départ)","number",'min="1" max="20"')}</div>${co("prol","Prolongation en cas d'égalité")}${co("tab","Tirs au but en cas d'égalité")}${co("tabAnticipe","Arrêter les tirs dès que le résultat est acquis")}${co("inverser","Changer de côté à la mi-temps")}</div>
   <div class="card"><h2>Informations</h2><div class="grid">${ch("compet","Compétition")}${ch("lieu","Terrain")}</div></div>
   <div class="card"><h2>Affichage et sons</h2><div class="grid">${sel("theme","Thème",[["dark","Foncé (CampFoot)"],["light","Clair"],["auto","Automatique"]])}${sel("orientation","Plein écran",[["auto","Suit le téléphone"],["landscape","Paysage"],["portrait","Portrait"]])}</div>${co("son","Coups de sifflet")}${co("voix","Annonces vocales")}${co("vibre","Vibrations")}${co("anim","Animation « BUT ! »")}${co("veille","Garder l'écran allumé")}<div class="row"><button id="test" class="small">🔊 Tester le sifflet</button></div></div>
-  <div class="card"><h2>📡 Score en direct (Firebase)</h2><div class="grid">${ch("fbUrl","Adresse de la base","url",'placeholder="https://xxx.firebaseio.com" class="full"')}${ch("fbKey","Clé API Web","text",'autocomplete="off"')}${ch("siteUrl","Adresse en ligne de ScoreCamp (pour le lien des spectateurs)","url",'placeholder="https://mon-site.web.app/" class="full"')}</div>${co("directNoms","Montrer les noms des joueurs aux spectateurs")}
-  <details style="margin-top:8px"><summary>Comment configurer (une seule fois)</summary><ol class="muted"><li>console.firebase.google.com : créez un projet (ou reprenez-en un).</li><li>Authentication → Méthode de connexion → activez « Anonyme ».</li><li>Realtime Database → Créer, puis onglet « Règles » : collez les règles ci-dessous et publiez.</li><li>Copiez l'adresse de la base ici.</li><li>Paramètres du projet → copiez la « Clé API Web » ici.</li><li>Hébergez ScoreCamp en ligne (ex. Firebase Hosting, GitHub Pages, Netlify) et collez ici son adresse https : c'est la page que les spectateurs ouvriront. Indispensable si vous utilisez l'APK.</li></ol><button class="small" id="regles">📋 Copier les règles</button></details></div>
+  <div class="card"><h2>📡 Score en direct (Firebase)</h2><div class="grid">${ch("fbUrl","Adresse de la base","url",'placeholder="https://xxx.firebaseio.com" class="full"')}${ch("fbKey","Clé API Web","text",'autocomplete="off"')}${ch("siteUrl","Adresse en ligne de iScore (pour le lien des spectateurs)","url",'placeholder="https://mon-site.web.app/" class="full"')}</div>${co("directNoms","Montrer les noms des joueurs aux spectateurs")}
+  <details style="margin-top:8px"><summary>Comment configurer (une seule fois)</summary><ol class="muted"><li>console.firebase.google.com : créez un projet (ou reprenez-en un).</li><li>Authentication → Méthode de connexion → activez « Anonyme ».</li><li>Realtime Database → Créer, puis onglet « Règles » : collez les règles ci-dessous et publiez.</li><li>Copiez l'adresse de la base ici.</li><li>Paramètres du projet → copiez la « Clé API Web » ici.</li><li>Hébergez iScore en ligne (ex. Firebase Hosting, GitHub Pages, Netlify) et collez ici son adresse https : c'est la page que les spectateurs ouvriront. Indispensable si vous utilisez l'APK.</li></ol><button class="small" id="regles">📋 Copier les règles</button></details></div>
   <div class="card"><h2>Sauvegarde</h2><p class="muted">Les données restent sur cet appareil.</p><div class="row"><button id="exp">⬇️ Sauvegarder</button><label class="btn" style="color:var(--text)">⬆️ Restaurer<input type="file" id="imp" accept=".json,application/json,text/plain,*/*" hidden></label><button id="coller">📋 Coller</button><button class="danger" id="raz">Tout effacer</button></div></div>`;
   el.querySelectorAll("[data-k]").forEach(x=>x.onchange=()=>{
     const k=x.dataset.k;
@@ -484,7 +484,7 @@ VUES.reglages=el=>{
   $("#regles").onclick=()=>navigator.clipboard.writeText(REGLES).then(()=>toast("Règles copiées"),()=>ouvrir(`<textarea rows="14" readonly>${esc(REGLES)}</textarea><div class="row"><button onclick="fermer()">Fermer</button></div>`));
   /* sauvegarde : fichier + copie du texte (le téléchargement de fichier ne marche pas dans toutes les APK) */
   $("#exp").onclick=()=>{
-    const nom="scorecamp-"+today()+".json",txt=JSON.stringify({...D,direct:null});
+    const nom="iscore-"+today()+".json",txt=JSON.stringify({...D,direct:null});
     ouvrir(`<h2>⬇️ Sauvegarde</h2><p class="muted">Copiez le texte et collez-le dans une note ou un message à vous-même (ou téléchargez le fichier).</p><textarea id="sv" rows="6" readonly>${esc(txt)}</textarea><div class="row"><button class="primary" id="svc">📋 Copier</button><button id="svd">⬇️ Fichier</button>${navigator.share?'<button id="svp">📤 Partager</button>':""}<button id="non">Fermer</button></div>`);
     $("#non").onclick=fermer;
     $("#svc").onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast("Sauvegarde copiée"),()=>{$("#sv").select();toast("Texte sélectionné : copiez-le")});
@@ -583,7 +583,7 @@ async function publier(){
 async function demarrerDirect(){
   const base=nettoyerBase(D.r.fbUrl);
   if(!baseValide(base)||!D.r.fbKey){toast("Renseignez Firebase dans les Réglages");fermer();return go("reglages")}
-  if(!pageSpectateur()){toast("Renseignez l'adresse en ligne de ScoreCamp dans les Réglages (section Direct)");fermer();return go("reglages")}
+  if(!pageSpectateur()){toast("Renseignez l'adresse en ligne de iScore dans les Réglages (section Direct)");fermer();return go("reglages")}
   if(D.direct?.base!==base||D.direct?.cle!==D.r.fbKey){D.direct={base,cle:D.r.fbKey,code:nouveauCode(),refresh:"",uid:""};idToken=""}
   try{
     await connecter();const etat=etatPublic();
